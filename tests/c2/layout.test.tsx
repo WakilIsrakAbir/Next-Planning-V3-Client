@@ -356,14 +356,19 @@ describe('not in the latest file, no items (plan D8)', () => {
     expect(page.savePlansRequests()).toEqual([]);
   });
 
-  it('freezes the top Order Planning header bar while scrolling sections', async () => {
+  it('freezes the top Order Planning header pane outside the scrollable body container', async () => {
     page = await openPage({ fixture: savedOrder(), dept: 'dyeing', role: 'admin' });
+    const freezeHeader = document.querySelector('[data-freeze-header]');
     const header = document.querySelector('[data-page-header]');
+    const scrollBody = document.querySelector('[data-order-scroll]');
+    expect(freezeHeader).not.toBeNull();
     expect(header).not.toBeNull();
-    expect(header?.className).toContain('sticky');
-    expect(header?.className).toContain('top-0');
-    expect(header?.className).toContain('z-20');
-    expect(header?.className).toContain('print:static');
+    expect(scrollBody).not.toBeNull();
+    expect(freezeHeader?.contains(header!)).toBe(true);
+    expect(scrollBody?.contains(header!)).toBe(false);
+    expect(scrollBody?.contains(document.querySelector('[data-general-info]')!)).toBe(true);
+    expect(freezeHeader?.className).toContain('shrink-0');
+    expect(scrollBody?.className).toContain('overflow-y-auto');
     expect(page.saveDataButton().closest('[data-page-header]')).toBe(header);
   });
 });

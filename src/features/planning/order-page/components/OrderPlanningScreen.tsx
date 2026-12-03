@@ -901,15 +901,17 @@ function OrderPlanningPage({ dept, orderNo }: { dept: string; orderNo: string })
 
   if (notFound && !loading) {
     return (
-      <div className="p-8 text-center max-w-lg mx-auto">
-        <AlertCircle className="h-12 w-12 text-error mx-auto mb-3" />
-        <h2 className="text-xl font-bold">Order Not Found</h2>
-        <p className="text-xs text-base-content/60 mt-1 mb-4">
-          The requested Order #{orderNo} was not found in the {deptMeta.name} registry.
-        </p>
-        <Link href={`/planning/${dept}`} className="btn btn-primary btn-sm">
-          <ArrowLeft className="h-4 w-4 mr-1" /> Return to Planning
-        </Link>
+      <div className="flex-1 min-h-0 overflow-y-auto p-4 lg:p-8 custom-scrollbar">
+        <div className="p-8 text-center max-w-lg mx-auto">
+          <AlertCircle className="h-12 w-12 text-error mx-auto mb-3" />
+          <h2 className="text-xl font-bold">Order Not Found</h2>
+          <p className="text-xs text-base-content/60 mt-1 mb-4">
+            The requested Order #{orderNo} was not found in the {deptMeta.name} registry.
+          </p>
+          <Link href={`/planning/${dept}`} className="btn btn-primary btn-sm">
+            <ArrowLeft className="h-4 w-4 mr-1" /> Return to Planning
+          </Link>
+        </div>
       </div>
     );
   }
@@ -917,7 +919,7 @@ function OrderPlanningPage({ dept, orderNo }: { dept: string; orderNo: string })
   const isSaving = saving !== null;
 
   return (
-    <div className="space-y-4 pb-20 max-w-[1850px] mx-auto animate-fade-in text-[11px]">
+    <div className="flex flex-1 min-h-0 flex-col overflow-hidden w-full text-[11px] print:h-auto print:overflow-visible">
       {/* Toast alert notification matching Exp */}
       {toast && (
         <div data-toast className="fixed top-5 right-5 z-50 animate-bounce">
@@ -932,11 +934,16 @@ function OrderPlanningPage({ dept, orderNo }: { dept: string; orderNo: string })
         </div>
       )}
 
-      {/* Top Header Bar (frozen on scroll so Back and Save Data stay visible across long orders) */}
+      {/* Frozen Top Header Pane: stays pinned directly below the top bar so scrolled content never shows above it */}
       <div
-        data-page-header
-        className="sticky top-0 z-20 print:static bg-gray-100 dark:bg-[#1f2637] border border-gray-200 dark:border-[#2a3346] flex flex-col sm:flex-row items-start sm:items-center px-4 py-2 shrink-0 justify-between w-full gap-2 rounded-sm shadow-sm"
+        data-freeze-header
+        className="shrink-0 px-4 pt-2 pb-2 lg:px-8 lg:pt-2.5 bg-base-200 border-b border-base-300/80 z-20 print:static print:border-b-0 print:pb-0"
       >
+        <div className="max-w-[1850px] mx-auto w-full">
+          <div
+            data-page-header
+            className="bg-gray-100 dark:bg-[#1f2637] border border-gray-200 dark:border-[#2a3346] flex flex-col sm:flex-row items-start sm:items-center px-4 py-2 shrink-0 justify-between w-full gap-2 rounded-sm shadow-sm"
+          >
         <div className="flex items-center w-full sm:w-auto">
           <button
             type="button"
@@ -980,8 +987,17 @@ function OrderPlanningPage({ dept, orderNo }: { dept: string; orderNo: string })
             )}
             {dirtyCount > 0 ? `Save Data (${dirtyCount})` : 'Save Data'}
           </button>
+          </div>
+        </div>
         </div>
       </div>
+
+      {/* Scrollable Body Pane: starts strictly underneath the frozen header bar */}
+      <div
+        data-order-scroll
+        className="flex-1 min-h-0 overflow-y-auto px-4 pt-3 pb-20 lg:px-8 lg:pt-4 custom-scrollbar print:overflow-visible print:p-0"
+      >
+        <div className="space-y-4 max-w-[1850px] mx-auto w-full">
 
       {/* Unsaved work of an earlier visit (kept in this tab, e.g. across a forced sign-out): restore it? */}
       {restoreLabels.length > 0 && (
@@ -1116,6 +1132,8 @@ function OrderPlanningPage({ dept, orderNo }: { dept: string; orderNo: string })
           />
         );
       })}
+        </div>
+      </div>
     </div>
   );
 }

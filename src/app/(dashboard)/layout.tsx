@@ -12,8 +12,10 @@ import LoadingSpinner from '@/components/ui/LoadingSpinner';
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  // Batch Plan pages fill the whole content area and scroll inside their own panels (app/(dashboard)/batch).
+  // Batch Plan pages and Order Planning detail pages fill the content area and scroll inside their own panes.
   const batchPage = isBatchPath(pathname);
+  const orderDetailPage = /^\/planning\/[^/]+\/[^/]+/.test(pathname || '');
+  const fillContentArea = batchPage || orderDetailPage;
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [authorized, setAuthorized] = useState(false);
 
@@ -128,8 +130,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <main
           id="mainContent"
           className={
-            batchPage
-              ? 'flex flex-1 flex-col overflow-hidden p-0'
+            fillContentArea
+              ? 'flex flex-1 min-h-0 flex-col overflow-hidden p-0 print:h-auto print:overflow-visible'
               : 'flex-1 overflow-y-auto p-4 lg:p-8 custom-scrollbar'
           }
         >
