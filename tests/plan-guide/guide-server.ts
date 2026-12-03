@@ -1,6 +1,19 @@
 import { harnessState } from '../harness/state';
 import { PlanCheckListServer, STANDARD, formatDhakaDateTime, type FakeResponse, type Item, type MockUser } from '../plan-check-list/mock-server';
-import { GUIDE_DATE_KEYS, TNA_KEYS, computeLead, isIsoDay, type GuideDates } from '@/features/planning/guide/lib/plan-guide';
+import { QTY_SETUP_DEFAULTS } from '@/features/management/plan-check-list/lib/qty-setup';
+import {
+  GUIDE_DATE_KEYS,
+  TNA_KEYS,
+  computeColorAutoPlan,
+  computeLead,
+  emptyGuideDates,
+  isIsoDay,
+  matchQtySetupTier,
+  normalizeColorKey,
+  resolveOrderBookingQtyKg,
+  type GuideDates,
+  type QtySetupTier,
+} from '@/features/planning/guide/lib/plan-guide';
 
 /*
  * In-memory stand-in for the parts of the Next Planning V3 server the Planning Guide card uses. Each part is a port
@@ -19,10 +32,25 @@ import { GUIDE_DATE_KEYS, TNA_KEYS, computeLead, isIsoDay, type GuideDates } fro
 export const API_ORIGIN = 'http://api.test';
 export const guidePath = (orderNo: string) => `/api/orders/${encodeURIComponent(orderNo)}/plan-guide`;
 
+export interface StoredColorGuide {
+  colorKey: string;
+  color: string;
+  yarnDate: string;
+  yesIds: string[];
+  autoPlan: GuideDates;
+  lead: ReturnType<typeof computeLead>;
+  peachBrushApplied: boolean;
+}
+
 export interface StoredGuide {
   _id: string;
   orderNo: string;
   yesIds: string[];
+  colorGuides: StoredColorGuide[];
+  bookingQtyKg: number | null;
+  qtyTierId: string;
+  qtySetupVersion?: number;
+  qtySetupSnapshot?: QtySetupTier[];
   dates: GuideDates;
   lead: ReturnType<typeof computeLead>;
   checks: Item[];
@@ -139,14 +167,20 @@ export class GuideServer {
   }
 
   /** Someone else's save straight into the "database" (as from their own browser), through the same rules. */
-  saveDirectly(orderNo: string, body: { yesIds: string[]; dates: GuideDates }, username: string): StoredGuide {
+  saveDirectly(
+    orderNo: string,
+    body: { yesIds?: string[]; dates?: GuideDates; colorGuides?: Array<{ colorKey?: string; color: string; yarnDate: string; yesIds: string[] }> },
+    username: string
+  ): StoredGuide {
     const stored = this.guides.get(orderNo);
     return this.saveGuide({ username, role: 'Planner' }, orderNo, { ...body, version: stored?.version });
   }
 
   async handle(input: unknown, init: unknown): Promise<FakeResponse> {
     const url = new URL(String(input));
-    if (url.pathname.startsWith('/api/plan-check-list')) return this.lists.handle(input, init);
+    if (url.pathname.startsWith('/api/plan-check-list') || url.pathname.startsWith('/api/qty-setup')) {
+      return this.lists.handle(input, init);
+    }
     const options = (init || {}) as { method?: string; headers?: Record<string, string>; body?: string };
     const method = (options.method || 'GET').toUpperCase();
     const auth = options.headers?.Authorization ?? options.headers?.authorization ?? null;
@@ -206,19 +240,32 @@ export class GuideServer {
   }
 
   // PlanGuideService.save()
+  private checkYesIdsList(rawYes: unknown, listItems: Item[], storedYesIds: string[], prefix = ''): string[] {
+    if (!Array.isArray(rawYes)) throw invalid(`${prefix}yesIds: the list of checkpoints set to Yes is required.`);
+    const byId = new Map(listItems.map((check) => [check.id, check]));
+    const storedYes = new Set(storedYesIds);
+    const seen = new Set<string>();
+    for (const id of rawYes) {
+      if (typeof id !== 'string' || id === '') throw invalid(`${prefix}yesIds: each entry must be a checkpoint id.`);
+      const check = byId.get(id);
+      const label = check?.name || id;
+      if (seen.has(id)) throw invalid(`${prefix}Checkpoint "${label}" is set to Yes more than once.`);
+      seen.add(id);
+      if (check?.active === true || storedYes.has(id)) continue;
+      throw invalid(
+        check
+          ? `${prefix}Checkpoint "${label}" is inactive in the Plan Check List, so it cannot be set to Yes.`
+          : `${prefix}Checkpoint "${label}" is not in the Plan Check List.`
+      );
+    }
+    return rawYes as string[];
+  }
+
   private saveGuide(user: MockUser, orderNo: string, body: unknown): StoredGuide {
     const order = this.orders.get(orderNo);
     if (!order) throw new HttpError(404, `Order "${orderNo}" not found.`);
 
-    // parseBody
     if (!isPlainObject(body)) throw invalid('Invalid Planning Guide data.');
-    if (!isPlainObject(body.dates)) throw invalid('dates: the guide dates are required.');
-    const dates = {} as GuideDates;
-    for (const key of GUIDE_DATE_KEYS) {
-      const value = body.dates[key];
-      if (value !== '' && !isIsoDay(value)) throw invalid(`dates.${key}: must be empty or a date (YYYY-MM-DD).`);
-      dates[key] = value as string;
-    }
     let version: number | undefined;
     if (body.version !== undefined && body.version !== null) {
       if (typeof body.version !== 'number' || !Number.isInteger(body.version) || body.version < 1) {
@@ -238,23 +285,73 @@ export class GuideServer {
       );
     }
 
-    // checkYesIds
-    if (!Array.isArray(body.yesIds)) throw invalid('yesIds: the list of checkpoints set to Yes is required.');
-    const byId = new Map(list.value.map((check) => [check.id, check]));
-    const storedYes = new Set(stored?.yesIds ?? []);
-    const seen = new Set<string>();
-    for (const id of body.yesIds) {
-      if (typeof id !== 'string' || id === '') throw invalid('yesIds: each entry must be a checkpoint id.');
-      const check = byId.get(id);
-      const label = check?.name || id;
-      if (seen.has(id)) throw invalid(`Checkpoint "${label}" is set to Yes more than once.`);
-      seen.add(id);
-      if (check?.active === true || storedYes.has(id)) continue;
-      throw invalid(
-        check ? `Checkpoint "${label}" is inactive in the Plan Check List, so it cannot be set to Yes.` : `Checkpoint "${label}" is not in the Plan Check List.`
-      );
+    const qtyView = (this.lists as unknown as { qtyStored?: { value: QtySetupTier[]; version: number } }).qtyStored;
+    const qtyItems: QtySetupTier[] = qtyView ? clone(qtyView.value) : QTY_SETUP_DEFAULTS.map((t) => ({ ...t }));
+    const qtyVersion = qtyView ? qtyView.version : 1;
+    const bookingQtyKg = resolveOrderBookingQtyKg(order);
+    const tier = matchQtySetupTier(qtyItems, bookingQtyKg);
+
+    let yesIds: string[] = [];
+    let colorGuides: StoredColorGuide[] = [];
+    let dates: GuideDates = emptyGuideDates();
+    let lead = computeLead(list.value, []);
+
+    if (body.colorGuides !== undefined) {
+      if (!Array.isArray(body.colorGuides) || body.colorGuides.length === 0) {
+        throw invalid('colorGuides: at least one color Check Point row is required.');
+      }
+      const hasStoredColorGuides = Array.isArray(stored?.colorGuides) && stored.colorGuides.length > 0;
+      const storedByColor = new Map<string, string[]>();
+      if (hasStoredColorGuides) {
+        for (const cg of stored!.colorGuides) storedByColor.set(cg.colorKey, cg.yesIds || []);
+      }
+      const legacyGlobalYes = hasStoredColorGuides ? [] : stored?.yesIds || [];
+      const seenKeys = new Set<string>();
+
+      colorGuides = body.colorGuides.map((raw, idx) => {
+        if (!isPlainObject(raw)) throw invalid(`Color row ${idx + 1}: invalid Check Point row.`);
+        const color = typeof raw.color === 'string' ? raw.color.trim().replace(/\s+/g, ' ') : '';
+        if (!color) throw invalid(`Color row ${idx + 1}: Color name is required.`);
+        const rawKey = typeof raw.colorKey === 'string' ? raw.colorKey.trim().toLowerCase() : '';
+        const colorKey = rawKey || normalizeColorKey(color);
+        if (seenKeys.has(colorKey)) throw invalid(`Color "${color}" is listed more than once.`);
+        seenKeys.add(colorKey);
+        const yarnDate = raw.yarnDate === undefined || raw.yarnDate === null ? '' : raw.yarnDate;
+        if (typeof yarnDate !== 'string' || (yarnDate !== '' && !isIsoDay(yarnDate))) {
+          throw invalid(`Color "${color}": Yarn Date must be empty or a date (YYYY-MM-DD).`);
+        }
+        const validYes = this.checkYesIdsList(raw.yesIds, list.value, storedByColor.get(colorKey) ?? legacyGlobalYes, `${color}: `);
+        const calc = computeColorAutoPlan({ yarnDate, yesIds: validYes, checks: list.value, tier });
+        return {
+          colorKey,
+          color,
+          yarnDate,
+          yesIds: validYes,
+          autoPlan: calc.autoPlan,
+          lead: calc.lead,
+          peachBrushApplied: calc.peachBrushApplied,
+        };
+      });
+
+      const unionSet = new Set<string>();
+      for (const c of colorGuides) for (const id of c.yesIds) unionSet.add(id);
+      yesIds = list.value.map((c) => c.id).filter((id) => unionSet.has(id));
+      for (const id of unionSet) if (!yesIds.includes(id)) yesIds.push(id);
+      const first = colorGuides[0];
+      dates = first ? first.autoPlan : emptyGuideDates();
+      lead = first ? first.lead : computeLead(list.value, yesIds);
+    } else {
+      if (!isPlainObject(body.dates)) throw invalid('dates: the guide dates are required.');
+      dates = {} as GuideDates;
+      for (const key of GUIDE_DATE_KEYS) {
+        const value = body.dates[key];
+        if (value !== '' && !isIsoDay(value)) throw invalid(`dates.${key}: must be empty or a date (YYYY-MM-DD).`);
+        dates[key] = value as string;
+      }
+      yesIds = this.checkYesIdsList(body.yesIds, list.value, stored?.yesIds ?? []);
+      colorGuides = stored?.colorGuides || [];
+      lead = computeLead(list.value, yesIds);
     }
-    const yesIds = body.yesIds as string[];
 
     // checksSnapshot + tnaSnapshot
     const checks: Item[] = list.value.map(({ id, name, startDays, endDays, active }) => ({ id, name, startDays, endDays, active }));
@@ -272,8 +369,13 @@ export class GuideServer {
       _id: orderNo,
       orderNo,
       yesIds: [...yesIds],
+      colorGuides,
+      bookingQtyKg,
+      qtyTierId: tier?.id || '',
+      qtySetupVersion: qtyVersion,
+      qtySetupSnapshot: qtyItems,
       dates,
-      lead: computeLead(list.value, yesIds),
+      lead,
       checks,
       tna,
       checklistVersion: list.version,

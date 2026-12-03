@@ -38,6 +38,7 @@ import {
 } from '@/features/management/plan-check-list/lib/plan-check-list';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import InlineSpinner from '@/components/ui/InlineSpinner';
+import QtySetupPanel from '@/features/management/plan-check-list/components/QtySetupPanel';
 
 // The server's limit (Plan Check List service, MAX_CRITERIA).
 const MAX_CRITERIA = 100;
@@ -128,6 +129,8 @@ function savedByText(list: PlanCheckList): string {
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
 export default function PlanCheckListScreen() {
+  const [activeTab, setActiveTab] = useState<'checkList' | 'qtySetup'>('checkList');
+  const [qtyDirty, setQtyDirty] = useState(false);
   // The dashboard renders pages only on the client (after the session check), so localStorage is readable here.
   const [allowed] = useState(() => batchHasMenu('dataManagement', 'planCheckList'));
   // The list as last loaded or saved (the draft's base). The shared copy shows at once; the latest is loaded on open.
@@ -287,8 +290,50 @@ export default function PlanCheckListScreen() {
   const activeCount = rows.filter((row) => row.active).length;
   const columns = canEdit ? 6 : 5;
 
+  const switchTab = (next: 'checkList' | 'qtySetup') => {
+    if (next === activeTab) return;
+    if (activeTab === 'checkList' && dirty) {
+      if (typeof window !== 'undefined' && !window.confirm('Unsaved changes in: Plan Check List. Switch tabs without saving?')) {
+        return;
+      }
+    }
+    if (activeTab === 'qtySetup' && qtyDirty) {
+      if (typeof window !== 'undefined' && !window.confirm('Unsaved changes in: Qty Setup. Switch tabs without saving?')) {
+        return;
+      }
+      setQtyDirty(false);
+    }
+    setActiveTab(next);
+  };
+
   return (
     <div className="space-y-6">
+      {/* Sub-navigation between Check Point Setup and Qty Setup */}
+      <div role="tablist" aria-label="Plan Check List sections" className="tabs tabs-boxed bg-base-200/70 p-1 w-fit">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'checkList'}
+          onClick={() => switchTab('checkList')}
+          className={cn('tab tab-sm font-bold', activeTab === 'checkList' && 'tab-active bg-base-100 shadow-xs')}
+        >
+          Check Point Setup
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'qtySetup'}
+          onClick={() => switchTab('qtySetup')}
+          className={cn('tab tab-sm font-bold', activeTab === 'qtySetup' && 'tab-active bg-base-100 shadow-xs')}
+        >
+          Qty Setup
+        </button>
+      </div>
+
+      {activeTab === 'qtySetup' ? (
+        <QtySetupPanel onDirtyChange={setQtyDirty} />
+      ) : (
+        <>
       {/* Toast */}
       {toast && (
         <div className="toast toast-top toast-end z-50">
@@ -308,8 +353,8 @@ export default function PlanCheckListScreen() {
             Plan Check List
           </h2>
           <p className="text-xs text-base-content/60 mt-1 max-w-3xl">
-            The criteria each order&apos;s Checkpoint &amp; Planning Guide asks about. When criteria are Yes, Knitting Start moves by
-            the largest Start days among them and Knitting End by the largest End days.
+            The criteria each order&apos;s Check Point asks about. When multiple criteria are Yes, Dyeing uses the largest
+            Start days and largest End days among them (Peach/Brush adds to Delivery Floor/Lock only).
           </p>
         </div>
 
@@ -573,6 +618,8 @@ export default function PlanCheckListScreen() {
           </div>
         )}
       </div>
+        </>
+      )}
     </div>
   );
 }

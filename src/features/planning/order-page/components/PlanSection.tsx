@@ -71,6 +71,7 @@ export interface PlanSectionProps {
   /** Plan D7 "Load latest" and "Save mine anyway" of the conflict alert. */
   onLoadLatest: (key: string) => void;
   onSaveMine: (key: string) => void;
+  isKnitBeforeYarnAllowed?: (item: Loose) => boolean;
 }
 
 function PlanSection({
@@ -104,8 +105,9 @@ function PlanSection({
   onBack,
   onLoadLatest,
   onSaveMine,
+  isKnitBeforeYarnAllowed,
 }: PlanSectionProps) {
-  const { key, dept } = def;
+  const { key, dept, group } = def;
   const meta = deptMetaOf(dept);
   const statusDisabled = !editable || noItems;
 
@@ -113,9 +115,9 @@ function PlanSection({
   // (the browser and React still deliver input and change events dispatched on it).
   const setPlanItems = useCallback(
     (update: SetStateAction<Loose[]>) => {
-      if (editable && !noItems) dispatch({ type: 'rows', dept, update });
+      if (editable && !noItems) dispatch({ type: 'rows', dept, group, update });
     },
-    [dispatch, dept, editable, noItems]
+    [dispatch, dept, group, editable, noItems]
   );
   // US-11 extra dates (Actual Yarn Date, LD Plan Date, Actual LD Date): one row only, no Row 1 auto-fill, no checks.
   const setExtraField = useCallback(
@@ -149,8 +151,9 @@ function PlanSection({
         setOrderStatus,
         isAdmin,
         showToast,
+        isKnitBeforeYarnAllowed,
       }),
-    [dept, orderNo, order, planData, rows, setPlanItems, status, setOrderStatus, isAdmin, showToast]
+    [dept, orderNo, order, planData, rows, setPlanItems, status, setOrderStatus, isAdmin, showToast, isKnitBeforeYarnAllowed]
   );
 
   const ydBKnitPlan = useMemo(() => (dept === 'yd' ? ydKnitPlan(planData, order) : NO_KNIT_PLAN), [dept, planData, order]);
@@ -363,6 +366,7 @@ function PlanSection({
             showFooterActions={def.isRoute}
             footerSavesDept={def.footerSavesDept}
             onExtraChange={setExtraField}
+            isKnitBeforeYarnAllowed={isKnitBeforeYarnAllowed}
           />
         </fieldset>
       )}

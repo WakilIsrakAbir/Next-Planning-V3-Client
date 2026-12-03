@@ -29,8 +29,11 @@ import {
   type Loose,
 } from '@/features/planning/lib/order-plan-logic';
 import {
+  FLOOR_FIELDS,
+  LOCK_FIELDS,
   deptMetaOf,
   deptsFor,
+  groupsOf,
   initOrderPageModel,
   isGroupDirty,
   isOlderPlanData,
@@ -42,6 +45,7 @@ import {
   sectionsFor,
   showsSection,
   storedDept,
+  withFieldsFrom,
   type GroupKey,
   type OrderPageAction,
   type OrderPageModel,
@@ -81,7 +85,14 @@ import { confirmLeave } from '@/lib/unsaved-changes';
 import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
 import OrderGeneralInfo from '@/features/planning/order-page/components/OrderGeneralInfo';
 import PlanSection from '@/features/planning/order-page/components/PlanSection';
-import PlanningGuideCard, { PLANNING_GUIDE_SECTION_KEY } from '@/features/planning/guide/components/PlanningGuideCard';
+import PlanningGuideCard, {
+  PLANNING_GUIDE_SECTION_KEY,
+  type GuideAutoPlanState,
+} from '@/features/planning/guide/components/PlanningGuideCard';
+import {
+  isKnitRowBeforeYarnAllowed,
+  overlayAutoPlanOnRows,
+} from '@/features/planning/order-page/lib/auto-plan-fill';
 import {
   isNewerGuide,
   readPlanGuide,
@@ -135,6 +146,8 @@ function OrderPlanningPage({ dept, orderNo }: { dept: string; orderNo: string })
   // The newest saved plan taken so far (set when a save answer or a read is dispatched, before the page renders it):
   // the keep-newest guard of a read that answers right after a save compares with it.
   const newestPlanRef = useRef<Loose>(model.planData);
+  const [autoPlanState, setAutoPlanState] = useState<GuideAutoPlanState | null>(null);
+  const autoPlanRef = useRef<GuideAutoPlanState | null>(null);
 
   const routeRows = model.drafts[planDept]?.rows ?? [];
   // Spinner only while no items are on screen (no cache, or a cached order without items) until the first fetch ends.
@@ -439,7 +452,34 @@ function OrderPlanningPage({ dept, orderNo }: { dept: string; orderNo: string })
    */
   const editDispatch = useCallback(
     (action: OrderPageAction) => {
-      dispatch(action);
+      if (action.type === 'rows') {
+        const wrapped: OrderPageAction = {
+          ...action,
+          update: (prevDraftRows: Loose[]) => {
+            const m = modelRef.current;
+            const draft = m.drafts[action.dept];
+            const targetGroups = action.group ? [action.group] : groupsOf(action.dept);
+            const preOverlay = draft
+              ? overlayAutoPlanOnRows({
+                  dept: action.dept,
+                  groups: targetGroups,
+                  rows: prevDraftRows,
+                  base: draft.base,
+                  planData: m.planData,
+                  autoPlanState: autoPlanRef.current,
+                })
+              : prevDraftRows;
+            const updated = typeof action.update === 'function' ? action.update(preOverlay) : action.update;
+            if (action.dept === 'delivery' && action.group && preOverlay !== prevDraftRows) {
+              return withFieldsFrom(prevDraftRows, updated, action.group === 'floor' ? FLOOR_FIELDS : LOCK_FIELDS);
+            }
+            return updated;
+          },
+        };
+        dispatch(wrapped);
+      } else {
+        dispatch(action);
+      }
       if (action.type === 'rows' || action.type === 'status' || action.type === 'discard') {
         const edited = action.dept;
         setRingKeys((prev) => {
@@ -487,7 +527,14 @@ function OrderPlanningPage({ dept, orderNo }: { dept: string; orderNo: string })
         const stored = rebased.get(d);
         return { dept: d, groups, ...(stored ? rowsOnRead(m.drafts[d], d, groups, stored) : rowsForSave(m.drafts[d], d, groups)) };
       });
-      const ctx = { orderNo, order: m.order, planData: m.planData, isAdmin, showToast };
+      const ctx = {
+        orderNo,
+        order: m.order,
+        planData: m.planData,
+        isAdmin,
+        showToast,
+        isKnitBeforeYarnAllowed: (item: Loose) => isKnitRowBeforeYarnAllowed(autoPlanRef.current, item),
+      };
 
       if (entries.length > 0) {
         // Today's checks of each department, downstream first; the first failure stops everything. A rebased save is
@@ -754,6 +801,80 @@ function OrderPlanningPage({ dept, orderNo }: { dept: string; orderNo: string })
     [adoptGuide, orderNo]
   );
 
+  const handleAutoPlansChange = useCallback((next: GuideAutoPlanState) => {
+    autoPlanRef.current = next;
+    setAutoPlanState(next);
+  }, []);
+
+  const isKnitBeforeYarnAllowed = useCallback(
+    (item: Loose) => isKnitRowBeforeYarnAllowed(autoPlanState, item),
+    [autoPlanState]
+  );
+
+  const displayYdRows = useMemo(
+    () =>
+      model.drafts.yd
+        ? overlayAutoPlanOnRows({
+            dept: 'yd',
+            groups: groupsOf('yd'),
+            rows: model.drafts.yd.rows,
+            base: model.drafts.yd.base,
+            planData: model.planData,
+            autoPlanState,
+          })
+        : undefined,
+    [model.drafts.yd, model.planData, autoPlanState]
+  );
+  const displayKnittingRows = useMemo(
+    () =>
+      model.drafts.knitting
+        ? overlayAutoPlanOnRows({
+            dept: 'knitting',
+            groups: groupsOf('knitting'),
+            rows: model.drafts.knitting.rows,
+            base: model.drafts.knitting.base,
+            planData: model.planData,
+            autoPlanState,
+          })
+        : undefined,
+    [model.drafts.knitting, model.planData, autoPlanState]
+  );
+  const displayDyeingRows = useMemo(
+    () =>
+      model.drafts.dyeing
+        ? overlayAutoPlanOnRows({
+            dept: 'dyeing',
+            groups: groupsOf('dyeing'),
+            rows: model.drafts.dyeing.rows,
+            base: model.drafts.dyeing.base,
+            planData: model.planData,
+            autoPlanState,
+          })
+        : undefined,
+    [model.drafts.dyeing, model.planData, autoPlanState]
+  );
+  const displayDeliveryRows = useMemo(
+    () =>
+      model.drafts.delivery
+        ? overlayAutoPlanOnRows({
+            dept: 'delivery',
+            groups: groupsOf('delivery'),
+            rows: model.drafts.delivery.rows,
+            base: model.drafts.delivery.base,
+            planData: model.planData,
+            autoPlanState,
+          })
+        : undefined,
+    [model.drafts.delivery, model.planData, autoPlanState]
+  );
+
+  const displayRowsByDept: Record<string, Loose[] | undefined> = {
+    yd: displayYdRows,
+    knitting: displayKnittingRows,
+    dyeing: displayDyeingRows,
+    delivery: displayDeliveryRows,
+  };
+
   const dirtyKeys = useMemo(() => sections.filter((def) => sectionDirty(model, def)).map((def) => def.key), [sections, sectionDirty, model]);
   const dirtyCount = dirtyKeys.length + saveExtras.filter((e) => e.isDirty).length;
 
@@ -942,6 +1063,7 @@ function OrderPlanningPage({ dept, orderNo }: { dept: string; orderNo: string })
         onToggleHidden={toggleHidden}
         onSaveExtraChange={handleSaveExtraChange}
         onGuideChange={handleGuideChange}
+        onAutoPlansChange={handleAutoPlansChange}
         onToast={showToast}
         pageSaving={isSaving}
       />
@@ -953,6 +1075,7 @@ function OrderPlanningPage({ dept, orderNo }: { dept: string; orderNo: string })
       {sections.map((def) => {
         if (!showsSection(def, model.order, model.deptFlags)) return null;
         const draft = model.drafts[def.dept];
+        const rows = displayRowsByDept[def.dept] ?? draft.rows;
         // Plan D4 / D8: the page's own department as today; any other section for 'Admin' only, and only while the
         // order is in that department's latest file (the same rule decides what a save may send).
         const { editable, readOnlyTitle, notInLatest, noItems } = sectionAccess(def, canEditOthers, model.deptFlags);
@@ -963,7 +1086,7 @@ function OrderPlanningPage({ dept, orderNo }: { dept: string; orderNo: string })
             orderNo={orderNo}
             order={order}
             planData={model.planData}
-            rows={draft.rows}
+            rows={rows}
             status={draft.status}
             isAdmin={isAdmin}
             editable={editable}
@@ -989,6 +1112,7 @@ function OrderPlanningPage({ dept, orderNo }: { dept: string; orderNo: string })
             onBack={handleBack}
             onLoadLatest={handleLoadLatest}
             onSaveMine={handleSaveMine}
+            isKnitBeforeYarnAllowed={def.dept === 'knitting' ? isKnitBeforeYarnAllowed : undefined}
           />
         );
       })}

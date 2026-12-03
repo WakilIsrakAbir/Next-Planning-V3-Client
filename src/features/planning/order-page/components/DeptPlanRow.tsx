@@ -39,6 +39,7 @@ interface DeptPlanRowProps {
   readOnly: boolean;
   handlers: RowHandlers;
   onExtraChange: (index: number, field: string, value: string) => void;
+  allowBeforeYarn?: boolean;
 }
 
 // The delivery fields one of the two delivery tables does not show (the Floor table hides the Lock fields and the
@@ -77,6 +78,7 @@ const DeptPlanRow = memo(function DeptPlanRow({
   readOnly,
   handlers,
   onExtraChange,
+  allowBeforeYarn,
 }: DeptPlanRowProps) {
   const {
     handleYarnDateChange,
@@ -189,7 +191,7 @@ const DeptPlanRow = memo(function DeptPlanRow({
               data-field="startDate"
               type="date"
               value={item.startDate || ''}
-              min={item.yarnDate || undefined}
+              min={allowBeforeYarn ? undefined : (item.yarnDate || undefined)}
               disabled={isInputsDisabled}
               title={disabledTitle}
               onChange={(e) => handleStartDateChange(idx, e.target.value)}
@@ -201,7 +203,7 @@ const DeptPlanRow = memo(function DeptPlanRow({
               data-field="endDate"
               type="date"
               value={item.endDate || ''}
-              min={item.startDate || item.yarnDate || undefined}
+              min={allowBeforeYarn ? (item.startDate || undefined) : (item.startDate || item.yarnDate || undefined)}
               disabled={isInputsDisabled}
               title={disabledTitle}
               onChange={(e) => handleEndDateChange(idx, e.target.value)}

@@ -12,6 +12,7 @@ export interface DeptPlanLogicContext {
   setOrderStatus: Dispatch<SetStateAction<string>>;
   isAdmin: boolean;
   showToast: (message: string, type?: 'error' | 'success') => void;
+  isKnitBeforeYarnAllowed?: (item: Loose) => boolean;
 }
 
 export function createDeptPlanLogic(ctx: DeptPlanLogicContext) {
@@ -147,33 +148,30 @@ export function createDeptPlanLogic(ctx: DeptPlanLogicContext) {
 
   // 1. Yarn Date Change (Knitting) - Exp table-headers.js autoFillYarnDate
   const handleYarnDateChange = (index: number, val: string) => {
+    const syncRow = (it: Loose) => {
+      const updated = { ...it, yarnDate: val };
+      if (!val && updated.planType === 'Confirm') {
+        updated.planType = '';
+      }
+      const allowBefore = dept === 'knitting' && Boolean(ctx.isKnitBeforeYarnAllowed?.(updated));
+      if (val && !allowBefore && updated.startDate && updated.startDate < val) {
+        updated.startDate = val;
+      }
+      const minEnd = allowBefore ? updated.startDate || '' : updated.startDate || val;
+      if (minEnd && updated.endDate && updated.endDate < minEnd) {
+        updated.endDate = minEnd;
+      }
+      return updated;
+    };
+
     setPlanItems((prev) => {
       const next = [...prev];
       if (index === 0) {
-        return next.map((it) => {
-          const updated = { ...it, yarnDate: val };
-          if (!val && updated.planType === 'Confirm') {
-            updated.planType = '';
-          }
-          if (val && updated.startDate && updated.startDate < val) {
-            updated.startDate = val;
-          }
-          if (val && updated.endDate && updated.endDate < (updated.startDate || val)) {
-            updated.endDate = updated.startDate || val;
-          }
-          return updated;
-        });
+        return next.map(syncRow);
       } else {
-        const updated = { ...next[index], yarnDate: val };
-        if (!val && updated.planType === 'Confirm') {
-          updated.planType = '';
+        const updated = syncRow(next[index]);
+        if (!val && next[index].planType === 'Confirm') {
           showToast("Without Yarn Date input, Knitting Plan Type cannot be 'Confirm'!");
-        }
-        if (val && updated.startDate && updated.startDate < val) {
-          updated.startDate = val;
-        }
-        if (val && updated.endDate && updated.endDate < (updated.startDate || val)) {
-          updated.endDate = updated.startDate || val;
         }
         next[index] = updated;
         return next;
@@ -490,7 +488,13 @@ export function createDeptPlanLogic(ctx: DeptPlanLogicContext) {
           validationFailed = true;
           break;
         }
-        if (item.startDate && item.yarnDate && item.yarnDate !== '-' && item.yarnDate !== 'N/A') {
+        if (
+          !ctx.isKnitBeforeYarnAllowed?.(item) &&
+          item.startDate &&
+          item.yarnDate &&
+          item.yarnDate !== '-' &&
+          item.yarnDate !== 'N/A'
+        ) {
           if (new Date(item.startDate).setHours(0, 0, 0, 0) < new Date(item.yarnDate).setHours(0, 0, 0, 0)) {
             showToast('Save failed: Knitting Planning Start Date cannot be less than Yarn Date!');
             validationFailed = true;

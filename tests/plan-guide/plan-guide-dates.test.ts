@@ -1,11 +1,18 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { QTY_SETUP_DEFAULTS } from '@/features/management/plan-check-list/lib/qty-setup';
 import {
+  DEFAULT_COLOR_KEY,
   GUIDE_DATE_KEYS,
   addDaysIso,
+  collectOrderColors,
+  computeColorAutoPlan,
+  computeDyeingLead,
   computeGuideDefaults,
   computeLead,
   guideRowsChanged,
   isIsoDay,
+  matchQtySetupTier,
+  resolveOrderBookingQtyKg,
   toIsoDay,
   type PlanCheck,
 } from '@/features/planning/guide/lib/plan-guide';
@@ -25,12 +32,12 @@ const ZONES: { tz: string; offsets: [number, number] }[] = [
 /** The standard Plan Check List (SPEC D9). */
 const D9: PlanCheck[] = [
   { id: 'heatset', name: 'Heatset', startDays: 10, endDays: 7, active: true },
-  { id: 'peach_brush', name: 'Peach/brush', startDays: 0, endDays: 0, active: true },
+  { id: 'peach_brush', name: 'Peach/Brush', startDays: 7, endDays: 7, active: true },
   { id: 'cpb', name: 'CPB', startDays: 12, endDays: 9, active: true },
   { id: 'singeing', name: 'Singeing', startDays: 7, endDays: 7, active: true },
   { id: 'subcontract', name: 'Subcontract', startDays: 0, endDays: 0, active: true },
-  { id: 'yd_pre', name: 'YD Pre', startDays: 6, endDays: 4, active: true },
-  { id: 'yd_post', name: 'YD Post', startDays: 6, endDays: 4, active: true },
+  { id: 'yd_pre', name: 'YD Pre', startDays: 7, endDays: 4, active: true },
+  { id: 'yd_post', name: 'YD Post', startDays: 7, endDays: 4, active: true },
   { id: 'mercerized', name: 'Mercerized', startDays: 11, endDays: 9, active: true },
   { id: 'semibleach', name: 'Semibleach', startDays: 6, endDays: 5, active: true },
 ];
@@ -194,5 +201,42 @@ describe('guideRowsChanged', () => {
     expect(guideRowsChanged(stored, computeGuideDefaults(ORDER, { startDays: 12, endDays: 7 }))).toEqual(['knit']);
     expect(guideRowsChanged({ ...stored, lockEnd: '2026-11-20', ydStart: '' }, stored)).toEqual(['yd', 'lock']);
     expect(guideRowsChanged(null, { lockStart: '' })).toEqual([]);
+  });
+});
+
+describe('Color Auto Plan & Qty Setup matching', () => {
+  it('matches tiers, excludes Peach/Brush from Dyeing, and supports negative Knit-YD Post offsets', () => {
+    const tier = matchQtySetupTier(QTY_SETUP_DEFAULTS, 8000);
+    expect(tier?.id).toBe('qty_5001_12000');
+    expect(resolveOrderBookingQtyKg({ requiredQtyKgs: '8,000' })).toBe(8000);
+    expect(collectOrderColors({ knittingItems: [{ Color: 'Black' }, { Color: 'Navy' }] })).toEqual([
+      { colorKey: 'black', color: 'Black' },
+      { colorKey: 'navy', color: 'Navy' },
+    ]);
+    expect(collectOrderColors(null)).toEqual([]);
+    expect(collectOrderColors({})).toEqual([{ colorKey: DEFAULT_COLOR_KEY, color: 'Default' }]);
+
+    const plan = computeColorAutoPlan({
+      yarnDate: '2026-11-28',
+      yesIds: ['yd_pre', 'yd_post', 'peach_brush'],
+      checks: D9,
+      tier,
+    });
+    expect(plan.ydRule).toBe('yd_post');
+    expect(plan.knitRule).toBe('rule01_2_post');
+    expect(plan.peachBrushApplied).toBe(true);
+    expect(computeDyeingLead(D9, ['peach_brush']).startDays).toBe(0);
+    expect(plan.autoPlan).toEqual({
+      ydStart: '2026-12-06',
+      ydEnd: '2026-12-26',
+      knitStart: '2026-11-22',
+      knitEnd: '2026-12-12',
+      dyeStart: '2026-11-29',
+      dyeEnd: '2026-12-16',
+      floorStart: '2026-12-13',
+      floorEnd: '2026-12-30',
+      lockStart: '2026-12-18',
+      lockEnd: '2027-01-04',
+    });
   });
 });

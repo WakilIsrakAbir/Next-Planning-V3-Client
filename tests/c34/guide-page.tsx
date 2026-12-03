@@ -47,7 +47,9 @@ export class GuidePageServer {
     const url = new URL(String(input));
     const method = (((init || {}) as { method?: string }).method || 'GET').toUpperCase();
     this.log.push(`${method} ${url.pathname}${url.search}`);
-    if (url.pathname.startsWith('/api/plan-check-list')) return this.guides.handle(input, init);
+    if (url.pathname.startsWith('/api/plan-check-list') || url.pathname.startsWith('/api/qty-setup')) {
+      return this.guides.handle(input, init);
+    }
     const guideMatch = /^\/api\/orders\/([^/]+)\/plan-guide$/.exec(url.pathname);
     if (guideMatch) {
       const order = this.order(decodeURIComponent(guideMatch[1]));
@@ -95,11 +97,12 @@ export interface GuidePage {
   saveDataButton: () => HTMLButtonElement;
   pills: (key: string) => string[];
   click: (el: Element | null) => Promise<void>;
-  /** The Checkpoint & Planning Guide card. */
+  /** The Check Point & Auto Plan guide card. */
   card: () => HTMLElement;
   cardInput: (label: string) => HTMLInputElement;
-  cardSelect: (name: string) => HTMLSelectElement;
-  setYes: (name: string, yes: boolean) => Promise<void>;
+  cardSelect: (name: string, color?: string) => HTMLSelectElement;
+  cardAutoIso: (fieldKey: string, colorKey?: string) => string;
+  setYes: (name: string, yes: boolean, color?: string) => Promise<void>;
   setCardDate: (label: string, value: string) => Promise<void>;
   saveGuide: () => Promise<void>;
   cardPills: () => string[];
@@ -197,10 +200,18 @@ export async function openGuidePage(opts: {
     if (!el) throw new Error(`no guide input ${label}`);
     return el;
   };
-  const cardSelect = (name: string) => {
-    const el = card().querySelector(`select[aria-label="${name}: Yes or No"]`) as HTMLSelectElement | null;
-    if (!el) throw new Error(`no guide select ${name}`);
+  const cardSelect = (name: string, color?: string) => {
+    const sel = color
+      ? `select[aria-label="${name}, ${color}"]`
+      : `select[aria-label^="${name}, "], select[aria-label="${name}: Yes or No"]`;
+    const el = card().querySelector(sel) as HTMLSelectElement | null;
+    if (!el) throw new Error(`no guide select ${name}${color ? ` (${color})` : ''}`);
     return el;
+  };
+  const cardAutoIso = (fieldKey: string, colorKey?: string) => {
+    const sel = colorKey ? `[data-auto-cell="${colorKey}:${fieldKey}"]` : `[data-auto-cell$=":${fieldKey}"]`;
+    const el = card().querySelector(sel) as HTMLElement | null;
+    return el?.getAttribute('data-iso') ?? '';
   };
 
   return {
@@ -231,8 +242,9 @@ export async function openGuidePage(opts: {
     card,
     cardInput,
     cardSelect,
-    setYes: async (name, yes) => {
-      fireEvent.change(cardSelect(name), { target: { value: yes ? 'Yes' : 'No' } });
+    cardAutoIso,
+    setYes: async (name, yes, color) => {
+      fireEvent.change(cardSelect(name, color), { target: { value: yes ? 'Yes' : 'No' } });
       await settle();
     },
     setCardDate: async (label, value) => {

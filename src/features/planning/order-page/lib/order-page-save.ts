@@ -64,6 +64,7 @@ interface CheckContext {
   planData: Loose;
   isAdmin: boolean;
   showToast: (message: string, type?: 'error' | 'success') => void;
+  isKnitBeforeYarnAllowed?: (item: Loose) => boolean;
 }
 
 const noop = () => {};
@@ -82,6 +83,7 @@ export function findFailingEntry(entries: PlanSaveEntry[], ctx: CheckContext): P
       setOrderStatus: noop,
       isAdmin: ctx.isAdmin,
       showToast: ctx.showToast,
+      isKnitBeforeYarnAllowed: ctx.isKnitBeforeYarnAllowed,
     });
     if (!logic.validateForSave()) return entry;
   }

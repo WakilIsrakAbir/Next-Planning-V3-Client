@@ -42,12 +42,12 @@ export interface LoggedRequest {
 
 export const STANDARD: Item[] = [
   { id: 'heatset', name: 'Heatset', startDays: 10, endDays: 7, active: true },
-  { id: 'peach_brush', name: 'Peach/brush', startDays: 0, endDays: 0, active: true },
+  { id: 'peach_brush', name: 'Peach/Brush', startDays: 7, endDays: 7, active: true },
   { id: 'cpb', name: 'CPB', startDays: 12, endDays: 9, active: true },
   { id: 'singeing', name: 'Singeing', startDays: 7, endDays: 7, active: true },
   { id: 'subcontract', name: 'Subcontract', startDays: 0, endDays: 0, active: true },
-  { id: 'yd_pre', name: 'YD Pre', startDays: 6, endDays: 4, active: true },
-  { id: 'yd_post', name: 'YD Post', startDays: 6, endDays: 4, active: true },
+  { id: 'yd_pre', name: 'YD Pre', startDays: 7, endDays: 4, active: true },
+  { id: 'yd_post', name: 'YD Post', startDays: 7, endDays: 4, active: true },
   { id: 'mercerized', name: 'Mercerized', startDays: 11, endDays: 9, active: true },
   { id: 'semibleach', name: 'Semibleach', startDays: 6, endDays: 5, active: true },
 ];
@@ -223,7 +223,7 @@ export class PlanCheckListServer {
 
   private route(method: string, url: string, auth: string | null, body: unknown): FakeResponse {
     const path = new URL(url).pathname;
-    if (path !== '/api/plan-check-list' || (method !== 'GET' && method !== 'PUT')) {
+    if ((path !== '/api/plan-check-list' && path !== '/api/qty-setup') || (method !== 'GET' && method !== 'PUT')) {
       return reply(404, { text: expressNotFoundPage(method, path) });
     }
     // authenticateToken
@@ -233,6 +233,22 @@ export class PlanCheckListServer {
     if (!user) return reply(401, { json: { message: 'Invalid or corrupted token.' } });
     if (user.status === 'inactive') {
       return reply(403, { json: { message: 'Account is inactive. Please contact your system administrator.' } });
+    }
+
+    if (path === '/api/qty-setup') {
+      if (method === 'GET') {
+        this.ensureQty();
+        return reply(200, { json: this.qtyView(user) }, { 'cache-control': 'no-store' });
+      }
+      if (!this.canEdit(user)) {
+        return reply(403, { json: { code: 'PERMISSION', message: 'Access forbidden: Plan Check List permission required.' } });
+      }
+      try {
+        return reply(200, { json: this.saveQty(user, body) }, { 'cache-control': 'no-store' });
+      } catch (err) {
+        if (err instanceof HttpError) return reply(err.status, { json: err.body() }, { 'cache-control': 'no-store' });
+        throw err;
+      }
     }
 
     if (method === 'GET') {
@@ -249,6 +265,57 @@ export class PlanCheckListServer {
       if (err instanceof HttpError) return reply(err.status, { json: err.body() }, { 'cache-control': 'no-store' });
       throw err;
     }
+  }
+
+  private qtyStored: { value: Array<Record<string, unknown>>; version: number; updatedBy: string; updatedAt: Date } | null = null;
+  private static QTY_DEFAULTS = [
+    { id: 'qty_0_1500', fromKg: 0, toKg: 1500, knitStart: 4, knitEnd: 4, knitYdPreStart: 4, knitYdPreEnd: 5, knitYdPostStart: -2, knitYdPostEnd: 10, ydPreStart: 7, ydPreEnd: 7, ydPostStart: 8, ydPostEnd: 15, floorStart: 7, floorEnd: 7, lockStart: 12, lockEnd: 12 },
+    { id: 'qty_1501_5000', fromKg: 1501, toKg: 5000, knitStart: 4, knitEnd: 7, knitYdPreStart: 4, knitYdPreEnd: 9, knitYdPostStart: -4, knitYdPostEnd: 15, ydPreStart: 7, ydPreEnd: 7, ydPostStart: 8, ydPostEnd: 18, floorStart: 7, floorEnd: 7, lockStart: 12, lockEnd: 12 },
+    { id: 'qty_5001_12000', fromKg: 5001, toKg: 12000, knitStart: 4, knitEnd: 11, knitYdPreStart: 4, knitYdPreEnd: 15, knitYdPostStart: -6, knitYdPostEnd: 20, ydPreStart: 7, ydPreEnd: 7, ydPostStart: 8, ydPostEnd: 20, floorStart: 7, floorEnd: 7, lockStart: 12, lockEnd: 12 },
+    { id: 'qty_12001_990000', fromKg: 12001, toKg: 990000, knitStart: 4, knitEnd: 15, knitYdPreStart: 4, knitYdPreEnd: 20, knitYdPostStart: -6, knitYdPostEnd: 30, ydPreStart: 7, ydPreEnd: 7, ydPostStart: 8, ydPostEnd: 25, floorStart: 7, floorEnd: 7, lockStart: 12, lockEnd: 12 },
+  ];
+
+  private ensureQty(): void {
+    if (this.qtyStored) return;
+    this.qtyStored = { value: clone(PlanCheckListServer.QTY_DEFAULTS), version: 1, updatedBy: 'system', updatedAt: new Date(this.clock) };
+  }
+
+  private qtyView(user: MockUser): Record<string, unknown> {
+    const stored = this.qtyStored!;
+    return {
+      items: clone(stored.value),
+      version: stored.version,
+      updatedBy: stored.updatedBy,
+      updatedAt: stored.updatedAt.toISOString(),
+      defaults: clone(PlanCheckListServer.QTY_DEFAULTS),
+      canEdit: this.canEdit(user),
+    };
+  }
+
+  saveQtyDirectly(items: Array<Record<string, unknown>>, updatedBy = 'other'): void {
+    this.ensureQty();
+    this.clock += 60 * 1000;
+    this.qtyStored = { value: clone(items), version: this.qtyStored!.version + 1, updatedBy, updatedAt: new Date(this.clock) };
+  }
+
+  private saveQty(user: MockUser, body: unknown): Record<string, unknown> {
+    if (!isPlainObject(body) || !Array.isArray(body.items) || typeof body.version !== 'number') {
+      throw invalid('Invalid Qty Setup data.');
+    }
+    this.ensureQty();
+    const stored = this.qtyStored!;
+    if (stored.version !== body.version) {
+      const who = stored.updatedBy || 'another user';
+      const when = formatDhakaDateTime(stored.updatedAt);
+      throw new HttpError(409, `Qty Setup was changed by ${who}${when ? ` at ${when}` : ''}. Reload the page to see the latest values.`, 'CONFLICT');
+    }
+    this.clock += 60 * 1000;
+    const saved = clone(body.items as Array<Record<string, unknown>>).map((row, idx) => ({
+      ...row,
+      id: typeof row.id === 'string' && row.id ? row.id : `qty_${String(idx + 1).padStart(24, '0')}`,
+    }));
+    this.qtyStored = { value: saved, version: stored.version + 1, updatedBy: user.username, updatedAt: new Date(this.clock) };
+    return this.qtyView(user);
   }
 
   private canEdit(user: MockUser): boolean {

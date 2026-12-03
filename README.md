@@ -118,17 +118,10 @@ Code: `src/features/planning/order-page/` (`components/OrderPlanningScreen.tsx`,
 `dept-plan-logic.ts`, `planning-cache.ts`). See
 [docs/order-planning-page.md](docs/order-planning-page.md).
 
-- **Checkpoint & Planning Guide** (`src/features/planning/guide/`: `components/PlanningGuideCard.tsx`,
-  `hooks/use-planning-guide.ts`, `lib/plan-guide.ts`, `lib/plan-guide-api.ts`): per order, Yes/No for each Active Plan Check List criterion and the guide dates YD, Knit, Dye,
-  Floor and Lock, taken from the order's T&A. Knit Start moves by the largest Start days of the Yes criteria and Knit End by
-  the largest End days, each column on its own (A 10/3 + B 8/7 gives +10d / +7d). Saved with
-  `PUT /api/orders/:orderNo/plan-guide`; it never changes plans, T&A or validations. `lib/plan-guide.ts` is a copy of the
-  server's `src/utils/plan-guide-dates.ts`; `tests/plan-guide/plan-guide-vectors.test.ts` checks that both give the same
-  results (vectors built by `node tests/tools/build-plan-guide-vectors.mjs`).
-- **Plan Check List** (`/management/plan-check-list`; `src/features/management/plan-check-list/components/PlanCheckListScreen.tsx`,
-  `src/features/management/plan-check-list/lib/plan-check-list.ts`): the guide's criteria (name, Start days, End days, Active) under Data
-  Management. Permission `menus.dataManagement.planCheckList` (Admin always). Its requests use their own fetch, so a 403
-  with code `PERMISSION` does not sign the user out.
+- **Check Point & Auto Plan Guide** (`src/features/planning/guide/`: `components/PlanningGuideCard.tsx`,
+  `hooks/use-planning-guide.ts`, `lib/plan-guide.ts`, `lib/plan-guide-api.ts`) & `order-page/lib/auto-plan-fill.ts`: per Booking Color, editable Yarn Date and Yes/No Check Point criteria computing live Auto Plan dates (Rules 01.1–05 with Qty Setup & Check Point Setup). Auto-fills Pending YD, Knitting, Dyeing, Delivery Floor & Lock rows with Plan Type kept at Select, and exempts Knit-YD Post colors from Knitting `Start >= Yarn Date` checks.
+- **Plan Check List & Qty Setup** (`/management/plan-check-list`; `PlanCheckListScreen.tsx`, `QtySetupPanel.tsx`,
+  `lib/plan-check-list.ts`, `lib/qty-setup.ts`, `lib/setting-store.ts`): tabbed setup for Check Point criteria and Booking Qty (kg) tier offsets (edited by Admin or users with `menus.dataManagement.planCheckList`), with `Add`, `Reset to Standard`, `Save Changes`, `409` reload recovery, and shared client caching.
 - **Leave guard** (`src/lib/unsaved-changes.ts`, hook `src/hooks/use-unsaved-changes.ts`): pages register their unsaved work; Sidebar links, Sign Out, the order
   page's Back and closing the tab then ask first ("Unsaved changes in: ... Leave without saving?").
 

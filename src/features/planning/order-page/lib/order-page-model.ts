@@ -484,7 +484,7 @@ export type OrderPageAction =
    * refused instead of silently overwriting someone else's change.
    */
   | { type: 'hydrate'; data: OrderDetailInput; drop?: Array<{ dept: string; group: GroupKey }> }
-  | { type: 'rows'; dept: string; update: SetStateAction<Loose[]> }
+  | { type: 'rows'; dept: string; group?: GroupKey; update: SetStateAction<Loose[]> }
   | { type: 'status'; dept: string; update: SetStateAction<string> }
   | { type: 'discard'; dept: string; group: GroupKey }
   /**

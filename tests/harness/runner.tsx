@@ -140,7 +140,8 @@ export function legacyRequest(r: LoggedRequest): LoggedRequest {
  * scenarios never edit or save the guide, so a PUT plan-guide (or any other request) in a scenario stays visible.
  */
 export function isPlanningGuideRequest(r: LoggedRequest): boolean {
-  return r.method === 'GET' && r.url.split('?')[0] === '/api/plan-check-list';
+  const path = r.url.split('?')[0];
+  return r.method === 'GET' && (path === '/api/plan-check-list' || path === '/api/qty-setup');
 }
 
 /*

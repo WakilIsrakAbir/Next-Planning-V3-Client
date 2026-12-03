@@ -269,7 +269,7 @@ describe('editing and saving', () => {
     fireEvent.click(field('Active, row 5'));
     expect(screen.getAllByText('Inactive')).toHaveLength(1);
     fireEvent.click(button('Move Singeing up'));
-    fireEvent.click(button('Delete Peach/brush')); // no order uses it: no question
+    fireEvent.click(button('Delete Peach/Brush')); // no order uses it: no question
     expect(confirms).toEqual([]);
     fireEvent.click(button('Add Criteria'));
     expect(document.activeElement).toBe(field('Criteria name, row 9'));
@@ -283,8 +283,8 @@ describe('editing and saving', () => {
       ['Singeing', '7', '7', true],
       ['CPB', '14', '9', true],
       ['Subcontract', '0', '0', false],
-      ['YD Pre', '6', '4', true],
-      ['YD Post', '6', '4', true],
+      ['YD Pre', '7', '4', true],
+      ['YD Post', '7', '4', true],
       ['Mercerized', '11', '9', true],
       ['Semibleach', '6', '5', true],
       ['  Enzyme   wash ', '3', '2', true],
@@ -310,8 +310,8 @@ describe('editing and saving', () => {
           { id: 'singeing', name: 'Singeing', startDays: 7, endDays: 7, active: true },
           { id: 'cpb', name: 'CPB', startDays: 14, endDays: 9, active: true },
           { id: 'subcontract', name: 'Subcontract', startDays: 0, endDays: 0, active: false },
-          { id: 'yd_pre', name: 'YD Pre', startDays: 6, endDays: 4, active: true },
-          { id: 'yd_post', name: 'YD Post', startDays: 6, endDays: 4, active: true },
+          { id: 'yd_pre', name: 'YD Pre', startDays: 7, endDays: 4, active: true },
+          { id: 'yd_post', name: 'YD Post', startDays: 7, endDays: 4, active: true },
           { id: 'mercerized', name: 'Mercerized', startDays: 11, endDays: 9, active: true },
           { id: 'semibleach', name: 'Semibleach', startDays: 6, endDays: 5, active: true },
           { name: '  Enzyme   wash ', startDays: 3, endDays: 2, active: true },
@@ -382,7 +382,7 @@ describe('editing and saving', () => {
     fireEvent.click(button('Save Changes'));
     await waitFor(() => expect(noticeText()).toBe('Row 2 (HEATSET): The name is already used in row 1 (Heatset).'));
 
-    type('Criteria name, row 2', 'Peach/brush');
+    type('Criteria name, row 2', 'Peach/Brush');
     type('Start days, row 3', '12');
     type('End days, row 4', '');
     fireEvent.click(button('Save Changes'));
@@ -566,7 +566,7 @@ describe('deleting', () => {
     expect(draft()[0][0]).toBe('Heat set');
 
     // unused criteria and new rows go at once
-    fireEvent.click(button('Delete Peach/brush'));
+    fireEvent.click(button('Delete Peach/Brush'));
     fireEvent.click(button('Add Criteria'));
     fireEvent.click(button('Delete row 8'));
     expect(confirms).toHaveLength(3);
@@ -642,7 +642,7 @@ describe('unsaved-work guard (src/lib/unsaved-changes.ts)', () => {
     expect(confirms).toEqual([UNSAVED_MESSAGE]);
 
     // back to the saved value: nothing unsaved
-    type('Criteria name, row 2', 'Peach/brush');
+    type('Criteria name, row 2', 'Peach/Brush');
     expect(m.guard.getUnsavedLabels()).toEqual([]);
     expect(unloadPrompts()).toBe(false);
 

@@ -34,6 +34,7 @@ interface DeptPlanSectionProps {
   footerSavesDept?: boolean;
   /** US-11 extra dates (Actual Yarn Date, LD Plan Date, Actual LD Date): sets one row's field, nothing else. */
   onExtraChange?: (index: number, field: string, value: string) => void;
+  isKnitBeforeYarnAllowed?: (item: Loose) => boolean;
 }
 
 const NO_EXTRA_CHANGE = () => {};
@@ -60,6 +61,7 @@ export default function DeptPlanSection({
   spinning = saving,
   footerSavesDept = false,
   onExtraChange = NO_EXTRA_CHANGE,
+  isKnitBeforeYarnAllowed,
 }: DeptPlanSectionProps) {
   const showFloor = columns !== 'lock';
   const showLock = columns !== 'floor';
@@ -573,6 +575,7 @@ export default function DeptPlanSection({
                   readOnly={readOnly}
                   handlers={handlers}
                   onExtraChange={onExtraChange}
+                  allowBeforeYarn={dept === 'knitting' ? Boolean(isKnitBeforeYarnAllowed?.(item)) : undefined}
                 />
               ))
           )}

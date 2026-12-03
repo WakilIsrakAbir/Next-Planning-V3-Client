@@ -34,6 +34,8 @@ follows, referred to here as D1-D8.
 | `src/features/planning/guide/lib/plan-guide.ts` | Guide dates and lead, the client copy of SERVER `src/utils/plan-guide-dates.ts` |
 | `src/features/planning/guide/lib/plan-guide-api.ts` | `PUT plan-guide`, `readPlanGuide`, `isNewerGuide`, the guide in the detail cache keys |
 | `src/features/management/plan-check-list/lib/plan-check-list.ts` | The Plan Check List the card reads (shared cached copy) |
+| `src/features/management/plan-check-list/lib/qty-setup.ts` | Booking Qty (kg) tier offsets (shared cached copy) |
+| `src/features/planning/order-page/lib/auto-plan-fill.ts` | Pending booking Auto-Fill overlay & Knit-YD Post rule check |
 | `src/lib/unsaved-changes.ts` | Shared unsaved-work guard (Sidebar, Back, Sign Out, `beforeunload`), also used by other pages |
 | `src/hooks/use-unsaved-changes.ts` | `useUnsavedChanges(id, labels)`: the hook a page uses to register its unsaved work with the guard |
 
@@ -535,15 +537,15 @@ recording or expectation was changed for it. These are all the adaptations, with
    - The prompts it answered are listed in `leavePromptsAnswered` (not recorded).
    - `tests/c2/guard.test.tsx` checks that they were asked (3 per gate07 run) and that the recordings still match byte
      for byte.
-9. **The Planning Guide card's Plan Check List read** (C34-int, narrowed in the final verification). The card is not
+9. **The Planning Guide card's setup reads** (C34-int, narrowed in the final verification). The card is not
    part of today's page, as the C2 chrome is not.
-   - The runner leaves exactly one request out of the recorded requests: `GET /api/plan-check-list`, which the card
-     sends when it opens (`isPlanningGuideRequest` in `runner.tsx`).
+   - The runner leaves out the read-only Check Point & Qty setup GETs (`GET /api/plan-check-list` and `GET /api/qty-setup`),
+     which the card fires on mount (`isPlanningGuideRequest` in `runner.tsx`).
    - Nothing else is left out. Golden scenarios never edit or save the guide, so a `PUT /api/orders/:orderNo/plan-guide`
      never happens there; if one ever did, it would show in the recording and fail the comparison.
-   - The golden mock server has no Plan Check List route, so it answers that GET with Express's 404 page, and the card
-     shows its list-error line. The recorder never reads the card: it reads only General Information and the route
-     section(s), and the card's strip is C2 chrome.
+   - The golden mock server has no Plan Check List or Qty Setup route, so it answers those GETs with Express's 404 page,
+     and the card draws them inside its own box (without `.alert`). The recorder never reads the card: it reads only
+     General Information and the route section(s), and the card's strip is C2 chrome.
 
 `tests/c2` (not the golden master) also reads toasts only from the toast container (`[data-toast]`), so a section's
 conflict alert or the restore offer, which are daisyUI alerts too, are not taken for toasts.

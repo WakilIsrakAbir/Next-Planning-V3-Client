@@ -7,6 +7,7 @@ import {
   type GuideDates,
   type GuideLead,
   type PlanCheck,
+  type QtySetupTier,
   type TnaKey,
 } from '@/features/planning/guide/lib/plan-guide';
 
@@ -20,11 +21,36 @@ import {
  *   the guide as stored, with the lead and the snapshots the server computed itself.
  */
 
-/** An order's Checkpoint & Planning Guide as the server stores it (collection orderplanguides). */
+export interface ColorPlanGuide {
+  colorKey: string;
+  color: string;
+  yarnDate: string;
+  yesIds: string[];
+  autoPlan: GuideDates;
+  lead: GuideLead;
+  peachBrushApplied: boolean;
+}
+
+export interface ColorGuideSaveRow {
+  colorKey?: string;
+  color: string;
+  yarnDate: string;
+  yesIds: string[];
+}
+
+/** An order's Check Point & Auto Plan Guide as the server stores it (collection orderplanguides). */
 export interface PlanGuide {
   orderNo: string;
   /** Ids of the criteria set to Yes; any other criterion is No. */
   yesIds: string[];
+  /** Per-color Check Point selections and server-computed Auto Plan dates. */
+  colorGuides: ColorPlanGuide[];
+  /** General Info Booking Qty (kg) at save time. */
+  bookingQtyKg: number | null;
+  /** Matched Qty Setup tier id at save time. */
+  qtyTierId: string;
+  qtySetupVersion?: number;
+  qtySetupSnapshot?: QtySetupTier[];
   /** The ten dates as saved: 'YYYY-MM-DD' or ''. */
   dates: GuideDates;
   /** The lead the server computed at save time from the Plan Check List of that moment. */
@@ -42,10 +68,11 @@ export interface PlanGuide {
   updatedAt: string;
 }
 
-/** The body of a save: what the card shows. */
+/** The body of a save: supports color-wise Check Point rows (or legacy single-row yesIds/dates). */
 export interface PlanGuideSaveBody {
-  yesIds: string[];
-  dates: GuideDates;
+  colorGuides?: ColorGuideSaveRow[];
+  yesIds?: string[];
+  dates?: GuideDates;
   /** The version of the guide the shown values are based on; left out before the first save. */
   version?: number;
 }
@@ -81,30 +108,59 @@ const text = (value: unknown): string => (value === undefined || value === null 
  * A guide from a server answer, checked and filled in just enough that the page can always use it; null when the
  * value is not a guide (no guide yet, or a server without the Planning Guide).
  */
-export function readPlanGuide(value: unknown): PlanGuide | null {
-  if (!isRecord(value) || typeof value.version !== 'number' || !Number.isFinite(value.version)) return null;
-  const rawDates = isRecord(value.dates) ? value.dates : {};
+const parseDates = (raw: unknown): GuideDates => {
+  const src = isRecord(raw) ? raw : {};
   const dates = {} as GuideDates;
   for (const key of GUIDE_DATE_KEYS) {
-    const day = rawDates[key];
+    const day = src[key];
     dates[key] = isIsoDay(day) ? day : '';
   }
-  const rawLead = isRecord(value.lead) ? value.lead : {};
+  return dates;
+};
+
+const parseLead = (raw: unknown): GuideLead => {
+  const src = isRecord(raw) ? raw : {};
+  return {
+    startDays: count(src.startDays),
+    endDays: count(src.endDays),
+    startFrom: strings(src.startFrom),
+    endFrom: strings(src.endFrom),
+    startFromIds: strings(src.startFromIds),
+    endFromIds: strings(src.endFromIds),
+  };
+};
+
+export function readPlanGuide(value: unknown): PlanGuide | null {
+  if (!isRecord(value) || typeof value.version !== 'number' || !Number.isFinite(value.version)) return null;
+  const dates = parseDates(value.dates);
   const rawTna = isRecord(value.tna) ? value.tna : {};
   const tna = {} as Record<TnaKey, string>;
   for (const key of TNA_KEYS) tna[key] = text(rawTna[key]);
+  const colorGuides: ColorPlanGuide[] = (Array.isArray(value.colorGuides) ? value.colorGuides : [])
+    .filter((entry): entry is Record<string, unknown> => isRecord(entry) && typeof entry.color === 'string')
+    .map((entry) => {
+      const color = String(entry.color).trim();
+      const colorKey = typeof entry.colorKey === 'string' && entry.colorKey ? entry.colorKey : color.toLowerCase();
+      return {
+        colorKey,
+        color,
+        yarnDate: isIsoDay(entry.yarnDate) ? entry.yarnDate : '',
+        yesIds: strings(entry.yesIds),
+        autoPlan: parseDates(entry.autoPlan),
+        lead: parseLead(entry.lead),
+        peachBrushApplied: entry.peachBrushApplied === true,
+      };
+    });
   return {
     orderNo: text(value.orderNo ?? value._id),
     yesIds: strings(value.yesIds),
+    colorGuides,
+    bookingQtyKg: typeof value.bookingQtyKg === 'number' && Number.isFinite(value.bookingQtyKg) ? value.bookingQtyKg : null,
+    qtyTierId: typeof value.qtyTierId === 'string' ? value.qtyTierId : '',
+    qtySetupVersion: typeof value.qtySetupVersion === 'number' ? value.qtySetupVersion : undefined,
+    qtySetupSnapshot: Array.isArray(value.qtySetupSnapshot) ? (value.qtySetupSnapshot as QtySetupTier[]) : undefined,
     dates,
-    lead: {
-      startDays: count(rawLead.startDays),
-      endDays: count(rawLead.endDays),
-      startFrom: strings(rawLead.startFrom),
-      endFrom: strings(rawLead.endFrom),
-      startFromIds: strings(rawLead.startFromIds),
-      endFromIds: strings(rawLead.endFromIds),
-    },
+    lead: parseLead(value.lead),
     checks: (Array.isArray(value.checks) ? value.checks : []).filter(isRecord).map((check) => ({
       id: text(check.id),
       name: text(check.name),
@@ -180,7 +236,15 @@ export async function savePlanGuide(orderNo: string, body: PlanGuideSaveBody): P
 }
 
 /** The order's T&A values as the server stores them on the Order (the fields the guide reads). */
-export type PlanGuideOrderTna = Partial<Record<TnaKey, unknown>> & { orderNo: string };
+export type PlanGuideOrderTna = Partial<Record<TnaKey, unknown>> & {
+  orderNo: string;
+  requiredQtyKgs?: unknown;
+  knittingItems?: unknown[];
+  dyeingItems?: unknown[];
+  finishingItems?: unknown[];
+  deliveryItems?: unknown[];
+  ydItems?: unknown[];
+};
 
 /** What a guide is computed from, as the server has it now. */
 export interface LatestGuideInputs {
@@ -202,6 +266,9 @@ export async function fetchLatestGuideInputs(orderNo: string): Promise<LatestGui
   const source = data.order;
   const order: PlanGuideOrderTna = { orderNo: text(source.orderNo) || orderNo };
   for (const key of TNA_KEYS) if (key in source) order[key] = source[key];
+  for (const key of ['requiredQtyKgs', 'knittingItems', 'dyeingItems', 'finishingItems', 'deliveryItems', 'ydItems'] as const) {
+    if (key in source) (order as Record<string, unknown>)[key] = source[key];
+  }
   return { guide: readPlanGuide(data.guide), order };
 }
 
