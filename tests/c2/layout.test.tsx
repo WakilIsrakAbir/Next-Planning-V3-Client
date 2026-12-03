@@ -355,4 +355,15 @@ describe('not in the latest file, no items (plan D8)', () => {
     expect(page.toasts).toContain('error: No fabric items to save! Please upload department data first.');
     expect(page.savePlansRequests()).toEqual([]);
   });
+
+  it('freezes the top Order Planning header bar while scrolling sections', async () => {
+    page = await openPage({ fixture: savedOrder(), dept: 'dyeing', role: 'admin' });
+    const header = document.querySelector('[data-page-header]');
+    expect(header).not.toBeNull();
+    expect(header?.className).toContain('sticky');
+    expect(header?.className).toContain('top-0');
+    expect(header?.className).toContain('z-20');
+    expect(header?.className).toContain('print:static');
+    expect(page.saveDataButton().closest('[data-page-header]')).toBe(header);
+  });
 });

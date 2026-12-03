@@ -932,10 +932,10 @@ function OrderPlanningPage({ dept, orderNo }: { dept: string; orderNo: string })
         </div>
       )}
 
-      {/* Top Header Bar matching Exp index.html lines 1381-1398 */}
+      {/* Top Header Bar (frozen on scroll so Back and Save Data stay visible across long orders) */}
       <div
         data-page-header
-        className="bg-gray-100 dark:bg-[#1f2637] border-b border-gray-200 dark:border-[#2a3346] flex flex-col sm:flex-row items-start sm:items-center px-4 py-2 shrink-0 justify-between w-full gap-2 rounded-sm shadow-sm"
+        className="sticky top-0 z-20 print:static bg-gray-100 dark:bg-[#1f2637] border border-gray-200 dark:border-[#2a3346] flex flex-col sm:flex-row items-start sm:items-center px-4 py-2 shrink-0 justify-between w-full gap-2 rounded-sm shadow-sm"
       >
         <div className="flex items-center w-full sm:w-auto">
           <button

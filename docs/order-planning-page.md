@@ -81,8 +81,7 @@ for V2 and the Tracking pages.
 
 **Delivery Floor and Lock routes (US-11).** The two routes read and save the same `delivery` data (`planDeptOf(route)`;
 `model.drafts.delivery`); the route key is kept for the detail read (`?dept=deliveryfloor`), the cache keys, the
-Hide/Unhide keys and the list link. The page header is "Delivery Plan (Floor)" / "Delivery Plan (Lock)". On these
-routes the route card's footer Save saves its own section only (`footerSavesDept` is true only on `/planning/delivery`).
+Hide/Unhide keys and the list link. The page header is "Delivery Plan (Floor)" / "Delivery Plan (Lock)". The top `[data-page-header]` bar (order number, department pill, `Back`, `Save Data`) stays frozen on vertical scroll (`sticky top-0 z-20 print:static`). On these routes the route card's footer Save saves its own section only (`footerSavesDept` is true only on `/planning/delivery`).
 The delivery Order Status belongs to Lock: on the Floor route the General Information select changes it only when the
 Lock section may change (Admin), like the Lock strip's select. `/planning/delivery` works exactly as before.
 
