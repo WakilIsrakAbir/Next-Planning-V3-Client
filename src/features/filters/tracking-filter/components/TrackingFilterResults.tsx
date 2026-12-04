@@ -4,10 +4,13 @@ import { Download, TrendingUp } from 'lucide-react';
 import { formatUnitList } from '@/features/filters/lib/unit-filter';
 import { DATE_FIELD_LABELS } from '@/features/filters/tracking-filter/lib/tracking-filter-config';
 import TrackingFilterTable from '@/features/filters/tracking-filter/components/TrackingFilterTable';
+import { serializeCriteriaParam, type TrackingCriteria } from '@/features/tracking/tracking/lib/tracking-criteria';
 import type { DateField, TrackingResultRow } from '@/features/filters/tracking-filter/types';
 
 interface TrackingFilterResultsProps {
+  dept: string;
   filteredRows: TrackingResultRow[];
+  previewCriteria: TrackingCriteria[];
   dateType: DateField;
   fromDate: string;
   toDate: string;
@@ -17,9 +20,11 @@ interface TrackingFilterResultsProps {
   handleExportExcel: () => void;
 }
 
-/** Table card: the applied filters, the "Export Excel" button and the filtered tracking rows. */
+/** Table card: applied filters, "Export Excel" button and Attach 01 preview table. */
 export default function TrackingFilterResults({
+  dept,
   filteredRows,
+  previewCriteria,
   dateType,
   fromDate,
   toDate,
@@ -34,16 +39,17 @@ export default function TrackingFilterResults({
         <div>
           <h3 className="font-extrabold text-base flex items-center gap-2">
             <TrendingUp className="h-5 w-5 text-primary" />
-            Filtered Tracking Results ({filteredRows.length} Orders)
+            Filtered Tracking Results ({filteredRows.length} Records)
           </h3>
           <p className="text-xs text-base-content/60">
-            {DATE_FIELD_LABELS[dateType]}: {fromDate} to {toDate} | Buyer:{' '}
-            {selectedBuyers.length === 0 ? 'All Buyers' : selectedBuyers.join(', ')}
+            Criteria: {serializeCriteriaParam(previewCriteria)} | {DATE_FIELD_LABELS[dateType]}: {fromDate} to {toDate} |
+            Buyer: {selectedBuyers.length === 0 ? 'All Buyers' : selectedBuyers.join(', ')}
             {showUnitProcess && ` | Unit: ${formatUnitList(previewUnits)}`}
           </p>
         </div>
 
         <button
+          type="button"
           onClick={handleExportExcel}
           disabled={filteredRows.length === 0}
           className="btn btn-success text-white btn-sm gap-2 font-bold shadow-md"
@@ -58,7 +64,7 @@ export default function TrackingFilterResults({
           No matching tracking data found for the selected criteria.
         </div>
       ) : (
-        <TrackingFilterTable filteredRows={filteredRows} showUnitProcess={showUnitProcess} />
+        <TrackingFilterTable dept={dept} filteredRows={filteredRows} />
       )}
     </div>
   );

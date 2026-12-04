@@ -1,3 +1,4 @@
+import { normalizeTrackingDeptKey } from '@/features/tracking/tracking/lib/tracking-criteria';
 import type { DateField } from '@/features/filters/tracking-filter/types';
 
 export const PVATF_CONFIGS: Record<string, { title: string }> = {
@@ -6,16 +7,16 @@ export const PVATF_CONFIGS: Record<string, { title: string }> = {
   dyeing: { title: 'Dyeing Plan Tracking Filter' },
   delivery: { title: 'Delivery Plan Tracking Filter' },
   deliveryfloor: { title: 'Delivery Plan (Floor) Tracking Filter' },
+  deliverylock: { title: 'Delivery Plan (Lock) Tracking Filter' },
 };
 
 export const DATE_FIELD_LABELS: Record<DateField, string> = {
-  planStart: 'Plan Start Date',
-  planEnd: 'Plan End Date',
-  actualStart: 'Actual Start Date',
-  actualEnd: 'Actual End Date',
+  plan: 'Plan Date',
+  actual: 'Actual Date',
 };
 
-/** Departments that show Unit / Process Name columns and the Unit filter. */
+/** Departments that show the Unit filter (`dyeing`, `delivery`, `deliveryfloor`, `deliverylock`). */
 export function isUnitProcessDept(deptKey: string): boolean {
-  return deptKey === 'dyeing' || deptKey === 'delivery' || deptKey === 'deliveryfloor';
+  const normalized = normalizeTrackingDeptKey(deptKey);
+  return normalized === 'dyeing' || normalized === 'delivery' || normalized === 'deliveryfloor';
 }

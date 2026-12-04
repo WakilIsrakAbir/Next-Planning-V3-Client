@@ -21,10 +21,9 @@ export function trackingCacheKey(
   page: number,
   limit: number,
   search: string,
-  sMin: string,
-  sMax: string,
-  eMin: string,
-  eMax: string
+  criteriaKey: string,
+  planMin: string,
+  planMax: string
 ): string {
-  return `${dept}_${tab}_${buyer}_${page}_${limit}_${search}_${sMin}_${sMax}_${eMin}_${eMax}`;
+  return `${dept}_${tab}_${buyer}_${page}_${limit}_${search}_${criteriaKey}_${planMin}_${planMax}`;
 }

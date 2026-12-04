@@ -11,6 +11,14 @@ import {
   loadTrackingFilterData,
 } from '@/features/filters/tracking-filter/lib/tracking-filter-data';
 import { calcTrackingResult } from '@/features/filters/tracking-filter/lib/tracking-result';
+import {
+  ALL_TRACKING_CRITERIA,
+  formatTrackingQty,
+  getTrackingProdBalColumns,
+  normalizeCriteriaSelection,
+  normalizeTrackingDeptKey,
+  type TrackingCriteria,
+} from '@/features/tracking/tracking/lib/tracking-criteria';
 import type { DateField, TrackingDataset, TrackingResultRow } from '@/features/filters/tracking-filter/types';
 import TrackingFilterHeader from '@/features/filters/tracking-filter/components/TrackingFilterHeader';
 import TrackingFilterDateFields from '@/features/filters/tracking-filter/components/TrackingFilterDateFields';
@@ -24,8 +32,10 @@ interface PageProps {
 
 export default function TrackingFilterScreen({ params }: PageProps) {
   const resolvedParams = use(params);
-  const dept = resolvedParams.dept || 'knitting';
-  const config = PVATF_CONFIGS[dept] || { title: `${dept.toUpperCase()} Tracking Filter` };
+  const rawDept = resolvedParams.dept || 'knitting';
+  const dept = normalizeTrackingDeptKey(rawDept);
+  const config =
+    PVATF_CONFIGS[rawDept.toLowerCase()] || PVATF_CONFIGS[dept] || { title: `${dept.toUpperCase()} Tracking Filter` };
   const showUnitProcess = isUnitProcessDept(dept);
 
   // Default dates
@@ -37,9 +47,10 @@ export default function TrackingFilterScreen({ params }: PageProps) {
     return `${d.getFullYear()}-${mm}-${dd}`;
   };
 
+  const [selectedCriteria, setSelectedCriteria] = useState<TrackingCriteria[]>([...ALL_TRACKING_CRITERIA]);
   const [fromDate, setFromDate] = useState(fmt(firstDay));
   const [toDate, setToDate] = useState(fmt(today));
-  const [dateType, setDateType] = useState<DateField>('planStart');
+  const [dateType, setDateType] = useState<DateField>('plan');
   const [resultFilter, setResultFilter] = useState<'all' | 'pass' | 'fail'>('all');
 
   // Buyers
@@ -51,6 +62,7 @@ export default function TrackingFilterScreen({ params }: PageProps) {
   const [selectedUnits, setSelectedUnits] = useState<string[]>([]);
   const [unitDropdownOpen, setUnitDropdownOpen] = useState(false);
   const [previewUnits, setPreviewUnits] = useState<string[]>([]);
+  const [previewCriteria, setPreviewCriteria] = useState<TrackingCriteria[]>([...ALL_TRACKING_CRITERIA]);
 
   // Data (tagged with the department it was loaded for)
   const [dataset, setDataset] = useState<(TrackingDataset & { dept: string }) | null>(() =>
@@ -109,101 +121,110 @@ export default function TrackingFilterScreen({ params }: PageProps) {
       return;
     }
 
+    const activeCriteria = normalizeCriteriaSelection(selectedCriteria);
     const buyerSet = new Set(selectedBuyers.map((b) => b.toLowerCase()));
     const unitsApplied = showUnitProcess ? selectedUnits : [];
     const matchesUnit = createUnitMatcher(unitsApplied);
 
-    const filtered = allRows
-      .filter((r) => {
-        const d = r[dateType];
-        if (!d || d < fromDate || d > toDate) return false;
-        if (buyerSet.size > 0 && !buyerSet.has(String(r.buyer || '').toLowerCase())) return false;
-        if (!matchesUnit(r.unit)) return false;
-        return true;
-      })
-      .map((r): TrackingResultRow => ({
-        ...r,
-        startResult: calcTrackingResult(r.actualStart, r.planStart),
-        endResult: calcTrackingResult(r.actualEnd, r.planEnd),
-      }))
-      .filter((r) => {
-        if (resultFilter === 'pass') {
-          return r.startResult === 'Pass' || r.endResult === 'Pass';
-        }
-        if (resultFilter === 'fail') {
-          return r.startResult === 'Fail' || r.endResult === 'Fail';
-        }
-        return true;
-      });
+    const expanded: TrackingResultRow[] = [];
 
-    // Compute Metrics (percentage summary over the unit/buyer/date-filtered rows)
-    const total = filtered.length;
-    const startPass = filtered.filter((r) => r.startResult === 'Pass').length;
-    const startFail = filtered.filter((r) => r.startResult === 'Fail').length;
-    const endPass = filtered.filter((r) => r.endResult === 'Pass').length;
-    const endFail = filtered.filter((r) => r.endResult === 'Fail').length;
+    for (const r of allRows) {
+      if (buyerSet.size > 0 && !buyerSet.has(String(r.buyer || '').toLowerCase())) continue;
+      if (!matchesUnit(r.unit)) continue;
 
-    const pct = (n: number) => (total > 0 ? `${((n / total) * 100).toFixed(1)}%` : '0%');
+      for (const crit of activeCriteria) {
+        const planDate = crit === 'Start' ? r.planStart : r.planEnd;
+        const actualDate = crit === 'Start' ? r.actualStart : r.actualEnd;
+        const targetDate = dateType === 'actual' ? actualDate : planDate;
+
+        if (!targetDate || targetDate < fromDate || targetDate > toDate) continue;
+
+        const result = calcTrackingResult(actualDate, planDate);
+        if (resultFilter === 'pass' && result !== 'Pass') continue;
+        if (resultFilter === 'fail' && result !== 'Fail') continue;
+
+        expanded.push({
+          orderNo: r.orderNo,
+          buyer: r.buyer,
+          unit: r.unit,
+          processName: r.processName,
+          extProd: r.extProd,
+          extBal: r.extBal,
+          criteria: crit,
+          planDate,
+          actualDate,
+          result,
+          failReason: crit === 'Start' ? r.startFailReason : r.endFailReason,
+          relatedDept: crit === 'Start' ? r.startRelatedDept : r.endRelatedDept,
+        });
+      }
+    }
+
+    const total = expanded.length;
+    const startRows = expanded.filter((r) => r.criteria === 'Start');
+    const endRows = expanded.filter((r) => r.criteria === 'End');
+    const startPass = startRows.filter((r) => r.result === 'Pass').length;
+    const startFail = startRows.filter((r) => r.result === 'Fail').length;
+    const endPass = endRows.filter((r) => r.result === 'Pass').length;
+    const endFail = endRows.filter((r) => r.result === 'Fail').length;
+
+    const pct = (n: number, denom: number) => (denom > 0 ? `${((n / denom) * 100).toFixed(1)}%` : '0%');
 
     setMetrics({
       total,
       startPass,
-      startPassPct: pct(startPass),
+      startPassPct: pct(startPass, startRows.length),
       startFail,
-      startFailPct: pct(startFail),
+      startFailPct: pct(startFail, startRows.length),
       endPass,
-      endPassPct: pct(endPass),
+      endPassPct: pct(endPass, endRows.length),
       endFail,
-      endFailPct: pct(endFail),
+      endFailPct: pct(endFail, endRows.length),
     });
 
-    setFilteredRows(filtered);
+    setFilteredRows(expanded);
     setPreviewUnits(unitsApplied);
+    setPreviewCriteria(activeCriteria);
     setPreviewOpen(true);
   };
 
-  // Export to Excel
+  // Export to Excel using Attach 01 column format
   const handleExportExcel = () => {
     if (filteredRows.length === 0) {
       alert('No data to export.');
       return;
     }
 
-    const headers = showUnitProcess
-      ? ['SL', 'Order/Booking No.', 'Buyer', 'Unit', 'Process Name', 'Plan Start', 'Plan End', 'Actual Start', 'Actual End', 'Start Result', 'End Result', 'Fail Reason', 'Related Dept.']
-      : ['SL', 'Order/Booking No.', 'Buyer', 'Plan Start', 'Plan End', 'Actual Start', 'Actual End', 'Start Result', 'End Result', 'Fail Reason', 'Related Dept.'];
+    const { col1: dynCol1, col2: dynCol2 } = getTrackingProdBalColumns(dept);
+    const headers = [
+      'SL',
+      'Order / Booking No',
+      'Buyer',
+      ...(dynCol1 ? [dynCol1] : []),
+      ...(dynCol2 ? [dynCol2] : []),
+      'Plan Date',
+      'Criteria (Start or End)',
+      'Actual Date',
+      'Result',
+      'Fail Reason',
+      'Related Dept.',
+    ];
 
     const exportData = filteredRows.map((r, i) => {
-      if (showUnitProcess) {
-        return {
-          'SL': i + 1,
-          'Order/Booking No.': r.orderNo,
-          'Buyer': r.buyer,
-          'Unit': r.unit || '',
-          'Process Name': r.processName || '',
-          'Plan Start': r.planStart,
-          'Plan End': r.planEnd,
-          'Actual Start': r.actualStart,
-          'Actual End': r.actualEnd,
-          'Start Result': r.startResult,
-          'End Result': r.endResult,
-          'Fail Reason': r.failReason,
-          'Related Dept.': r.relatedDept,
-        };
-      }
-      return {
+      const base: Record<string, string | number> = {
         'SL': i + 1,
-        'Order/Booking No.': r.orderNo,
+        'Order / Booking No': r.orderNo,
         'Buyer': r.buyer,
-        'Plan Start': r.planStart,
-        'Plan End': r.planEnd,
-        'Actual Start': r.actualStart,
-        'Actual End': r.actualEnd,
-        'Start Result': r.startResult,
-        'End Result': r.endResult,
-        'Fail Reason': r.failReason,
-        'Related Dept.': r.relatedDept,
       };
+      if (dynCol1) base[dynCol1] = formatTrackingQty(r.extProd, '');
+      if (dynCol2) base[dynCol2] = formatTrackingQty(r.extBal, '');
+      base['Plan Date'] = r.planDate;
+      base['Criteria (Start or End)'] = r.criteria;
+      base['Actual Date'] = r.actualDate;
+      base['Result'] = r.result;
+      base['Fail Reason'] = r.failReason;
+      base['Related Dept.'] = r.relatedDept;
+      return base;
     });
 
     const ws = XLSX.utils.json_to_sheet(exportData, { header: headers });
@@ -230,6 +251,8 @@ export default function TrackingFilterScreen({ params }: PageProps) {
         </h3>
 
         <TrackingFilterDateFields
+          selectedCriteria={selectedCriteria}
+          setSelectedCriteria={setSelectedCriteria}
           fromDate={fromDate}
           setFromDate={setFromDate}
           toDate={toDate}
@@ -276,6 +299,7 @@ export default function TrackingFilterScreen({ params }: PageProps) {
         {/* Buttons */}
         <div className="flex items-center justify-end gap-3 pt-2">
           <button
+            type="button"
             onClick={handlePreview}
             disabled={loading}
             className="btn btn-primary btn-sm gap-2 font-bold shadow-md shadow-primary/20"
@@ -294,7 +318,9 @@ export default function TrackingFilterScreen({ params }: PageProps) {
 
           {/* Table Card */}
           <TrackingFilterResults
+            dept={dept}
             filteredRows={filteredRows}
+            previewCriteria={previewCriteria}
             dateType={dateType}
             fromDate={fromDate}
             toDate={toDate}

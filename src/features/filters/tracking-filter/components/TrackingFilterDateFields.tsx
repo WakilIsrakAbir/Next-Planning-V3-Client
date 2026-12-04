@@ -1,8 +1,12 @@
 'use client';
 
+import TrackingCriteriaSelect from '@/features/tracking/tracking/components/TrackingCriteriaSelect';
+import type { TrackingCriteria } from '@/features/tracking/tracking/lib/tracking-criteria';
 import type { DateField } from '@/features/filters/tracking-filter/types';
 
 interface TrackingFilterDateFieldsProps {
+  selectedCriteria: TrackingCriteria[];
+  setSelectedCriteria: (next: TrackingCriteria[]) => void;
   fromDate: string;
   setFromDate: (value: string) => void;
   toDate: string;
@@ -13,8 +17,10 @@ interface TrackingFilterDateFieldsProps {
   setResultFilter: (value: 'all' | 'pass' | 'fail') => void;
 }
 
-/** First filter row: From / To date, the date field to filter by and the conformance status. */
+/** Filter row: Criteria (Start/End multi-select), Date target (Plan/Actual), From/To Date, Conformance Status. */
 export default function TrackingFilterDateFields({
+  selectedCriteria,
+  setSelectedCriteria,
   fromDate,
   setFromDate,
   toDate,
@@ -25,13 +31,35 @@ export default function TrackingFilterDateFields({
   setResultFilter,
 }: TrackingFilterDateFieldsProps) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+      <TrackingCriteriaSelect
+        selected={selectedCriteria}
+        onChange={setSelectedCriteria}
+        variant="field"
+      />
+
+      <div>
+        <label className="block text-[11px] font-bold text-base-content/70 uppercase mb-1">
+          Filter By Date
+        </label>
+        <select
+          aria-label="Filter By Date"
+          value={dateType}
+          onChange={(e) => setDateType(e.target.value as DateField)}
+          className="select select-bordered select-sm w-full"
+        >
+          <option value="plan">Plan Date</option>
+          <option value="actual">Actual Date</option>
+        </select>
+      </div>
+
       <div>
         <label className="block text-[11px] font-bold text-base-content/70 uppercase mb-1">
           From Date
         </label>
         <input
           type="date"
+          aria-label="From Date"
           value={fromDate}
           onChange={(e) => {
             setFromDate(e.target.value);
@@ -47,6 +75,7 @@ export default function TrackingFilterDateFields({
         </label>
         <input
           type="date"
+          aria-label="To Date"
           value={toDate}
           min={fromDate}
           onChange={(e) => setToDate(e.target.value)}
@@ -56,32 +85,17 @@ export default function TrackingFilterDateFields({
 
       <div>
         <label className="block text-[11px] font-bold text-base-content/70 uppercase mb-1">
-          Filter By Date Field
-        </label>
-        <select
-          value={dateType}
-          onChange={(e) => setDateType(e.target.value as DateField)}
-          className="select select-bordered select-sm w-full"
-        >
-          <option value="planStart">Plan Start Date</option>
-          <option value="planEnd">Plan End Date</option>
-          <option value="actualStart">Actual Start Date</option>
-          <option value="actualEnd">Actual End Date</option>
-        </select>
-      </div>
-
-      <div>
-        <label className="block text-[11px] font-bold text-base-content/70 uppercase mb-1">
           Conformance Status
         </label>
         <select
+          aria-label="Conformance Status"
           value={resultFilter}
           onChange={(e) => setResultFilter(e.target.value as 'all' | 'pass' | 'fail')}
           className="select select-bordered select-sm w-full"
         >
-          <option value="all">All Orders</option>
-          <option value="pass">Pass Only (Any Stage)</option>
-          <option value="fail">Fail Only (Any Stage)</option>
+          <option value="all">All Criteria</option>
+          <option value="pass">Pass Only</option>
+          <option value="fail">Fail Only</option>
         </select>
       </div>
     </div>

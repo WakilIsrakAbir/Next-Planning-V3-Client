@@ -90,12 +90,16 @@ function deptCard(key: OttCard['key'], title: string, rows: Loose[], startKey: s
   const a = actual && typeof actual === 'object' ? actual : {};
   const actualStart = toDay(a.actualStart);
   const actualEnd = toDay(a.actualEnd);
-  const reason = text(a.failReason);
-  const dept = text(a.relatedDept);
+  const fallbackReason = text(a.failReason);
+  const fallbackDept = text(a.relatedDept);
+  const startReason = a.startFailReason !== undefined ? text(a.startFailReason) : fallbackReason;
+  const startDept = a.startRelatedDept !== undefined ? text(a.startRelatedDept) : fallbackDept;
+  const endReason = a.endFailReason !== undefined ? text(a.endFailReason) : fallbackReason;
+  const endDept = a.endRelatedDept !== undefined ? text(a.endRelatedDept) : fallbackDept;
   return {
     key,
     title,
-    lines: [line('Start', planStart, actualStart, reason, dept), line('End', planEnd, actualEnd, reason, dept)],
+    lines: [line('Start', planStart, actualStart, startReason, startDept), line('End', planEnd, actualEnd, endReason, endDept)],
     noData: !planStart && !planEnd && !actualStart && !actualEnd,
   };
 }

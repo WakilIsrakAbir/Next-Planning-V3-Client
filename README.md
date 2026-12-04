@@ -122,6 +122,7 @@ Code: `src/features/planning/order-page/` (`components/OrderPlanningScreen.tsx`,
   `hooks/use-planning-guide.ts`, `lib/plan-guide.ts`, `lib/plan-guide-api.ts`) & `order-page/lib/auto-plan-fill.ts`: per Booking Color, editable Yarn Date and Yes/No Check Point criteria computing live Auto Plan dates (Rules 01.1–05 with Qty Setup & Check Point Setup, including Rule 02 All-No Start & End days fallback, default +7/+7d). Auto-fills Pending YD, Knitting, Dyeing, Delivery Floor & Lock rows with Plan Type kept at Select, and exempts Knit-YD Post colors from Knitting `Start >= Yarn Date` checks.
 - **Plan Check List & Qty Setup** (`/management/plan-check-list`; `PlanCheckListScreen.tsx`, `QtySetupPanel.tsx`,
   `lib/plan-check-list.ts`, `lib/qty-setup.ts`, `lib/setting-store.ts`): tabbed setup for Check Point criteria (including the synchronized per-row *If Check Point all Criteria is No — Start & End (days)* column with `Rule 02` footer) and Booking Qty (kg) tier offsets (edited by Admin or users with `menus.dataManagement.planCheckList`), with `Add`, `Reset to Standard`, `Save Changes`, `409` reload recovery, and shared client caching.
+- **Plan Vs Actual Tracking & Tracking Filter** (`/tracking/[dept]`, `/tracking-filter/[dept]`): `Attach 01` Criteria-row structure (`Plan Date`, `Criteria (Start or End)`, `Actual Date`, `Result`, per-milestone `Fail Reason` & `Related Dept.`), `TrackingCriteriaSelect` multi-selection (`Start`, `End`, or both), Plan/Actual date range filtering, and Excel export across YD, Knitting, Dyeing, Delivery (Floor) & Delivery (Lock) (`tests/tracking/tracking-attach01.test.tsx`).
 - **Leave guard** (`src/lib/unsaved-changes.ts`, hook `src/hooks/use-unsaved-changes.ts`): pages register their unsaved work; Sidebar links, Sign Out, the order
   page's Back and closing the tab then ask first ("Unsaved changes in: ... Leave without saving?").
 
@@ -147,7 +148,7 @@ type-checks them. `vitest.config.ts` sets `TZ=Asia/Dhaka` and `NEXT_PUBLIC_API_U
     `mongodb://127.0.0.1:27099`). Without them that suite is skipped.
   - `GOLDEN_RECORD=1 npx vitest run tests/golden` re-records (and rewrites `RULES.md`). Re-record only for a deliberate rule
     change agreed with the users (V2 shares the data), never to make a refactor pass, and review the JSON diff first.
-- `tests/c2` and `tests/c34`: the universal order page (`sequence-validation.test.tsx` for Rules 2.1–2.4, concurrency, guard, backup) and the Planning Guide card on it; `tests/plan-guide`,
+- `tests/c2`, `tests/c34`, and `tests/tracking`: the universal order page (`sequence-validation.test.tsx` for Rules 2.1–2.4, concurrency, guard, backup), the Planning Guide card, and `Attach 01` Plan vs Actual Tracking / Tracking Filter suites; `tests/plan-guide`,
   `tests/plan-check-list` and `tests/unsaved`: the guide logic and card, the Plan Check List page, the leave guard.
 
 Details: [docs/order-planning-page.md](docs/order-planning-page.md#tests). Batch Plan module:

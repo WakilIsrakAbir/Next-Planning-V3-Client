@@ -4,6 +4,7 @@ import type { CSSProperties } from 'react';
 import { LayoutGrid } from 'lucide-react';
 import { formatDateDisplay } from '@/lib/date-utils';
 import { calcTrackingBadge } from '@/features/tracking/tracking/lib/tracking-badge';
+import { formatTrackingQty } from '@/features/tracking/tracking/lib/tracking-criteria';
 import { RESIZABLE_INPUT_CLS } from '@/features/tracking/tracking/lib/tracking-table';
 import type { TrackingEdit, TrackingOrder } from '@/features/tracking/tracking/types';
 
@@ -21,7 +22,7 @@ interface TrackingTableRowProps {
   handleRowChange: (orderNo: string, field: keyof TrackingEdit, value: string) => void;
 }
 
-/** One order: plan dates, editable actual dates / fail reason / related dept. and the Pass / Fail badges. */
+/** One milestone row (Start or End): Plan Date, Criteria pill, Actual Date, Result badge, Fail Reason & Related Dept. */
 export default function TrackingTableRow({
   ord,
   idx,
@@ -36,15 +37,25 @@ export default function TrackingTableRow({
   handleRowChange,
 }: TrackingTableRowProps) {
   const sl = (page - 1) * (limit ?? 0) + idx + 1;
-  const rowEdit = editedRows[ord.orderNo] || {
+  const criteria = ord.criteria === 'End' ? 'End' : 'Start';
+  const rowEdit: TrackingEdit = editedRows[ord.orderNo] || {
     actualStart: ord.actualStart || '',
     actualEnd: ord.actualEnd || '',
-    failReason: ord.failReason || '',
-    relatedDept: ord.relatedDept || '',
+    startFailReason: ord.startFailReason ?? ord.failReason ?? '',
+    startRelatedDept: ord.startRelatedDept ?? ord.relatedDept ?? '',
+    endFailReason: ord.endFailReason ?? ord.failReason ?? '',
+    endRelatedDept: ord.endRelatedDept ?? ord.relatedDept ?? '',
   };
 
-  const startResult = calcTrackingBadge(rowEdit.actualStart, ord.planStart);
-  const endResult = calcTrackingBadge(rowEdit.actualEnd, ord.planEnd);
+  const planDate = ord.planDate !== undefined ? ord.planDate : criteria === 'Start' ? ord.planStart : ord.planEnd;
+  const actualField: keyof TrackingEdit = criteria === 'Start' ? 'actualStart' : 'actualEnd';
+  const reasonField: keyof TrackingEdit = criteria === 'Start' ? 'startFailReason' : 'endFailReason';
+  const deptField: keyof TrackingEdit = criteria === 'Start' ? 'startRelatedDept' : 'endRelatedDept';
+
+  const actualDate = rowEdit[actualField];
+  const failReason = rowEdit[reasonField];
+  const relatedDept = rowEdit[deptField];
+  const result = calcTrackingBadge(actualDate, planDate);
 
   return (
     <tr style={rowStyle} className="hover:bg-base-200/40 transition-colors">
@@ -66,63 +77,41 @@ export default function TrackingTableRow({
       </td>
       <td className="font-medium whitespace-nowrap">{ord.buyer}</td>
       {dynCol1 && (
-        <td className="text-center font-bold bg-amber-500/5 text-amber-800">
-          {ord.extProd !== undefined && ord.extProd !== null && ord.extProd !== '' && !isNaN(Number(ord.extProd))
-            ? Number(ord.extProd).toFixed(2)
-            : '—'}
+        <td className="text-center font-bold bg-amber-500/5 text-amber-800 dark:text-amber-400">
+          {formatTrackingQty(ord.extProd)}
         </td>
       )}
       {dynCol2 && (
-        <td className="text-center font-bold bg-amber-500/5 text-amber-800">
-          {ord.extBal !== undefined && ord.extBal !== null && ord.extBal !== '' && !isNaN(Number(ord.extBal))
-            ? Number(ord.extBal).toFixed(2)
-            : '—'}
+        <td className="text-center font-bold bg-amber-500/5 text-amber-800 dark:text-amber-400">
+          {formatTrackingQty(ord.extBal)}
         </td>
       )}
-      <td className="text-center font-bold text-primary bg-primary/5 whitespace-nowrap">
-        {formatDateDisplay(ord.planStart) || '—'}
+      <td className="text-center font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/5 whitespace-nowrap">
+        {formatDateDisplay(planDate) || '—'}
       </td>
-      <td className="text-center font-bold text-primary bg-primary/5 whitespace-nowrap">
-        {formatDateDisplay(ord.planEnd) || '—'}
+      <td className="text-center bg-emerald-500/5">
+        <span className="inline-flex items-center justify-center px-3 py-0.5 rounded text-[11px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 min-w-[54px]">
+          {criteria}
+        </span>
       </td>
 
-      {/* Actual Start Input */}
+      {/* Actual Date Input */}
       <td className="text-center">
         <input
           type="date"
-          value={rowEdit.actualStart}
-          onChange={(e) => handleRowChange(ord.orderNo, 'actualStart', e.target.value)}
+          aria-label={`Actual Date (${criteria}), ${ord.orderNo}`}
+          value={actualDate}
+          min={criteria === 'End' && rowEdit.actualStart ? rowEdit.actualStart : undefined}
+          onChange={(e) => handleRowChange(ord.orderNo, actualField, e.target.value)}
           className="input input-bordered input-xs w-full text-center"
         />
       </td>
 
-      {/* Actual End Input */}
+      {/* Result Badge */}
       <td className="text-center">
-        <input
-          type="date"
-          value={rowEdit.actualEnd}
-          min={rowEdit.actualStart}
-          onChange={(e) => handleRowChange(ord.orderNo, 'actualEnd', e.target.value)}
-          className="input input-bordered input-xs w-full text-center"
-        />
-      </td>
-
-      {/* Start Result Badge */}
-      <td className="text-center">
-        {startResult === 'Pass' ? (
+        {result === 'Pass' ? (
           <span className="badge badge-success text-white badge-xs font-bold">Pass</span>
-        ) : startResult === 'Fail' ? (
-          <span className="badge badge-error text-white badge-xs font-bold">Fail</span>
-        ) : (
-          '—'
-        )}
-      </td>
-
-      {/* End Result Badge */}
-      <td className="text-center">
-        {endResult === 'Pass' ? (
-          <span className="badge badge-success text-white badge-xs font-bold">Pass</span>
-        ) : endResult === 'Fail' ? (
+        ) : result === 'Fail' ? (
           <span className="badge badge-error text-white badge-xs font-bold">Fail</span>
         ) : (
           '—'
@@ -133,9 +122,10 @@ export default function TrackingTableRow({
       <td>
         <textarea
           rows={1}
-          value={rowEdit.failReason}
+          aria-label={`Fail Reason (${criteria}), ${ord.orderNo}`}
+          value={failReason}
           placeholder="Delay reason..."
-          onChange={(e) => handleRowChange(ord.orderNo, 'failReason', e.target.value)}
+          onChange={(e) => handleRowChange(ord.orderNo, reasonField, e.target.value)}
           className={`textarea textarea-xs w-full px-2 py-1 ${RESIZABLE_INPUT_CLS}`}
         />
       </td>
@@ -144,9 +134,10 @@ export default function TrackingTableRow({
       <td>
         <textarea
           rows={1}
-          value={rowEdit.relatedDept}
+          aria-label={`Related Dept. (${criteria}), ${ord.orderNo}`}
+          value={relatedDept}
           placeholder="Attributed dept..."
-          onChange={(e) => handleRowChange(ord.orderNo, 'relatedDept', e.target.value)}
+          onChange={(e) => handleRowChange(ord.orderNo, deptField, e.target.value)}
           className={`textarea textarea-xs w-full px-2 py-1 ${RESIZABLE_INPUT_CLS}`}
         />
       </td>

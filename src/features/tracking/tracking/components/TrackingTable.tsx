@@ -70,14 +70,12 @@ export default function TrackingTable({
               <th>Buyer</th>
               {dynCol1 && <th className="text-center bg-amber-500/10 text-amber-700">{dynCol1}</th>}
               {dynCol2 && <th className="text-center bg-amber-500/10 text-amber-700">{dynCol2}</th>}
-              <th className="text-center bg-primary/10 text-primary">Plan Start</th>
-              <th className="text-center bg-primary/10 text-primary">Plan End</th>
-              <th className="text-center min-w-[125px]">Actual Start</th>
-              <th className="text-center min-w-[125px]">Actual End</th>
-              <th className="text-center w-16">Start Result</th>
-              <th className="text-center w-16">End Result</th>
-              <th className="min-w-[150px]">Fail Reason</th>
-              <th className="min-w-[130px]">Related Dept.</th>
+              <th className="text-center bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">Plan Date</th>
+              <th className="text-center bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">Criteria (Start or End)</th>
+              <th className="text-center min-w-[130px]">Actual Date</th>
+              <th className="text-center w-20">Result</th>
+              <th className="min-w-[160px]">Fail Reason</th>
+              <th className="min-w-[140px]">Related Dept.</th>
             </tr>
           </thead>
           <tbody className="text-xs divide-y divide-base-200">
@@ -94,7 +92,7 @@ export default function TrackingTable({
             ) : (
               visibleOrders.map((ord, idx) => (
                 <TrackingTableRow
-                  key={ord.orderNo}
+                  key={ord.rowId || `${ord.orderNo}__${ord.criteria || 'Start'}`}
                   ord={ord}
                   idx={idx}
                   page={page}
