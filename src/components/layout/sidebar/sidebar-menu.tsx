@@ -67,8 +67,8 @@ export const SIDEBAR_MENU_GROUPS: MenuGroupDef[] = [
     title: 'Order Management',
     icon: <Box className="h-4 w-4" />,
     items: [
-      { key: 'yd', label: 'YD Plan', href: '/planning/yd' },
       { key: 'knitting', label: 'Knitting Plan', href: '/planning/knitting' },
+      { key: 'yd', label: 'YD Plan', href: '/planning/yd' },
       { key: 'dyeing', label: 'Dyeing Plan', href: '/planning/dyeing' },
       { key: 'finishing', label: 'Finishing Plan', href: '/planning/finishing' },
       // US-11: Delivery Plan split into Floor and Lock; a user without the new keys keeps the old `delivery` one.

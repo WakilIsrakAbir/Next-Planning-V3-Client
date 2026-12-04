@@ -127,8 +127,8 @@
                 },
                 "ldPlanDate": {"value":"","disabled":false,"title":null},
                 "actualLdDate": {"value":"","disabled":false,"title":null},
-                "startDate": {"value":"2026-10-05","disabled":false,"title":null},
-                "endDate": {"value":"2026-10-15","disabled":false,"title":null,"min":"2026-10-05"},
+                "startDate": {"value":"2026-10-05","disabled":false,"title":null,"min":"2026-10-05"},
+                "endDate": {"value":"2026-10-15","disabled":false,"title":null,"min":"2026-10-15"},
                 "planType": {"value":"Tentative","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
                 "remarks": {"value":"","disabled":false,"title":null}
@@ -147,8 +147,8 @@
                 },
                 "ldPlanDate": {"value":"","disabled":false,"title":null},
                 "actualLdDate": {"value":"","disabled":false,"title":null},
-                "startDate": {"value":"2026-10-04","disabled":false,"title":null},
-                "endDate": {"value":"2026-10-14","disabled":false,"title":null,"min":"2026-10-04"},
+                "startDate": {"value":"2026-10-04","disabled":false,"title":null,"min":"2026-10-06"},
+                "endDate": {"value":"2026-10-14","disabled":false,"title":null,"min":"2026-10-16"},
                 "planType": {"value":"Tentative","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
                 "remarks": {"value":"","disabled":false,"title":null}
@@ -176,12 +176,12 @@
       "n": 3,
       "step": {"do":"set","row":1,"field":"startDate","value":"2026-10-05"},
       "events": {"toasts":["error: Dyeing Start Date cannot be less than Knitting Start Date!"]},
-      "changes": {"toast":"error: Dyeing Start Date cannot be less than Knitting Start Date!","table.rows[1].text[10]":"","table.rows[1].fields.startDate.value":"","table.rows[1].fields.endDate.min":"<removed>"}
+      "changes": {"toast":"error: Dyeing Start Date cannot be less than Knitting Start Date!"}
     },
     {
       "n": 4,
       "step": {"do":"set","row":1,"field":"startDate","value":"2026-10-06"},
-      "changes": {"toast":null,"table.rows[1].text[10]":"8","table.rows[1].fields.startDate.value":"2026-10-06","table.rows[1].fields.endDate.min":"2026-10-06"}
+      "changes": {"toast":null,"table.rows[1].text[10]":"8","table.rows[1].fields.startDate.value":"2026-10-06"}
     },
     {
       "n": 5,
@@ -193,7 +193,7 @@
       "n": 6,
       "step": {"do":"set","row":1,"field":"endDate","value":"2026-10-15"},
       "events": {"toasts":["error: Dyeing End Date cannot be less than Knitting End Date!"]},
-      "changes": {"toast":"error: Dyeing End Date cannot be less than Knitting End Date!","table.rows[1].text[10]":"","table.rows[1].fields.endDate.value":""}
+      "changes": {"toast":"error: Dyeing End Date cannot be less than Knitting End Date!"}
     },
     {
       "n": 7,

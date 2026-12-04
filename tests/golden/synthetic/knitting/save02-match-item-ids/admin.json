@@ -4,8 +4,8 @@
   "dept": "knitting",
   "role": "admin",
   "orderNo": "SYN-K2",
-  "rules": ["MATCH-01","MATCH-02","SAVE-02"],
-  "note": "Admin is exempt from the next-department lock.",
+  "rules": ["MATCH-01","MATCH-02","SEQ-06"],
+  "note": "Row 1 Red has a Confirm Dyeing row: Rule 2.4.2 blocks saving row 1 as Tentative for Admin too until set to Confirm.",
   "steps": [
     {
       "n": 1,
@@ -199,6 +199,17 @@
     {
       "n": 3,
       "step": {"do":"save"},
+      "events": {"toasts":["error: Save failed: Dyeing Plan Plan Type is Confirm. Knitting Plan Plan Type cannot be Tentative."]},
+      "changes": {"toast":"error: Save failed: Dyeing Plan Plan Type is Confirm. Knitting Plan Plan Type cannot be Tentative."}
+    },
+    {
+      "n": 4,
+      "step": {"do":"set","row":1,"field":"planType","value":"Confirm"},
+      "changes": {"toast":null,"table.rows[1].fields.planType.value":"Confirm"}
+    },
+    {
+      "n": 5,
+      "step": {"do":"save"},
       "events": {
         "toasts": ["success: Planning schedule successfully saved for Order #SYN-K2!"],
         "requests": [
@@ -230,7 +241,7 @@
                 {
                   "itemId": "k2-red-own",
                   "itemData": {"OrderNo":"SYN-K2","Color":"Red","FabricConstruction":"S/J","GSM":160,"RequiredQtyKgs":500,"Buyer":"Buyer North","Allowance":5,"YarnReq":525,"AllocatedQty":250,"YarnBala":275,"GreyReq":520,"KnitProd":100,"KnitBala":420,"NetReceivedQtyKgs":0,"NetDeliveryQtyKgs":0,"DeliBal":500,"RFD":0,"Slowmoving":0,"FFStock":0},
-                  "planType": "Tentative",
+                  "planType": "Confirm",
                   "startDate": "2026-10-06",
                   "endDate": "2026-10-15",
                   "limitation": "",

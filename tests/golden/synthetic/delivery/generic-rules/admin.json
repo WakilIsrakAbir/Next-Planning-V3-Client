@@ -4,8 +4,8 @@
   "dept": "delivery",
   "role": "admin",
   "orderNo": "SYN-GL",
-  "rules": ["SAVE-05","AUTO-03","CHG-01","CHG-02","CAS-01","SAVE-03","AUTO-06","SAVE-15","SAVE-16","SAVE-17","STAT-01","GATE-06","GATE-07","GATE-08","MATCH-01"],
-  "note": "Row 2 was saved Tentative without an end date; the Row-1 copy-down moves every row; Completed is cancelled once (back to the saved 'On Process'), then confirmed; a Completed order is saved again.",
+  "rules": ["SAVE-05","AUTO-03","CHG-01","CHG-02","CAS-01","AUTO-06","SAVE-15","SAVE-16","SAVE-17","STAT-01","GATE-06","GATE-07","GATE-08","MATCH-01"],
+  "note": "Row 2 was saved Tentative without an end date; the Row-1 copy-down moves valid rows and skips rows that would violate End >= Start; Completed is cancelled once (back to the saved 'On Process'), then confirmed; a Completed order is saved again.",
   "steps": [
     {
       "n": 1,
@@ -118,11 +118,11 @@
               "row": "0",
               "text": ["Red","S/J","160",null,null,"7",null,null,null,"20",null,null,null,"01-Oct-2026","08-Oct-2026","Confirm","500","450","400","100","25","5","10"],
               "fields": {
-                "floorStartDate": {"value":"2026-10-08","disabled":false,"title":null},
+                "floorStartDate": {"value":"2026-10-08","disabled":false,"title":null,"min":"2026-10-01"},
                 "floorEndDate": {"value":"2026-10-15","disabled":false,"title":null,"min":"2026-10-08"},
                 "floorPlanType": {"value":"Tentative","disabled":false,"title":null},
-                "startDate": {"value":"2026-10-10","disabled":false,"title":null},
-                "endDate": {"value":"2026-10-30","disabled":false,"title":null,"min":"2026-10-10"},
+                "startDate": {"value":"2026-10-10","disabled":false,"title":null,"min":"2026-10-08"},
+                "endDate": {"value":"2026-10-30","disabled":false,"title":null,"min":"2026-10-15"},
                 "planType": {"value":"Tentative","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
                 "remarks": {"value":"","disabled":false,"title":null}
@@ -130,13 +130,13 @@
             },
             {
               "row": "1",
-              "text": ["Blue","S/J","180",null,null,"7",null,null,null,"2",null,null,null,"01-Oct-2026","08-Oct-2026","Confirm","300","250","200","100","25","5","10"],
+              "text": ["Blue","S/J","180",null,null,"7",null,null,null,"4",null,null,null,"01-Oct-2026","08-Oct-2026","Confirm","300","250","200","100","25","5","10"],
               "fields": {
-                "floorStartDate": {"value":"2026-10-08","disabled":false,"title":null},
+                "floorStartDate": {"value":"2026-10-08","disabled":false,"title":null,"min":"2026-10-01"},
                 "floorEndDate": {"value":"2026-10-15","disabled":false,"title":null,"min":"2026-10-08"},
                 "floorPlanType": {"value":"Tentative","disabled":false,"title":null},
-                "startDate": {"value":"2026-10-12","disabled":false,"title":null},
-                "endDate": {"value":"2026-10-14","disabled":false,"title":null,"min":"2026-10-12"},
+                "startDate": {"value":"2026-10-12","disabled":false,"title":null,"min":"2026-10-08"},
+                "endDate": {"value":"2026-10-16","disabled":false,"title":null,"min":"2026-10-15"},
                 "planType": {"value":"Tentative","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
                 "remarks": {"value":"","disabled":false,"title":null}
@@ -146,10 +146,10 @@
               "row": "2",
               "text": ["Green","Rib","200",null,null,"7",null,null,null,"",null,null,null,"01-Oct-2026","08-Oct-2026","Confirm","200","150","100","100","25","5","10"],
               "fields": {
-                "floorStartDate": {"value":"2026-10-08","disabled":false,"title":null},
+                "floorStartDate": {"value":"2026-10-08","disabled":false,"title":null,"min":"2026-10-01"},
                 "floorEndDate": {"value":"2026-10-15","disabled":false,"title":null,"min":"2026-10-08"},
                 "floorPlanType": {"value":"Tentative","disabled":false,"title":null},
-                "startDate": {"value":"2026-10-15","disabled":false,"title":null},
+                "startDate": {"value":"2026-10-15","disabled":false,"title":null,"min":"2026-10-08"},
                 "endDate": {"value":"","disabled":false,"title":null,"min":"2026-10-15"},
                 "planType": {"value":"Tentative","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
@@ -193,23 +193,87 @@
       "n": 6,
       "step": {"do":"set","row":1,"field":"startDate","value":"2026-10-29"},
       "events": {"toasts":["error: Start Date cannot be greater than End Date!"]},
-      "changes": {"toast":"error: Start Date cannot be greater than End Date!","table.rows[1].text[9]":"","table.rows[1].fields.startDate.value":"","table.rows[1].fields.endDate.min":"<removed>"}
+      "changes": {"toast":"error: Start Date cannot be greater than End Date!"}
     },
-    {
-      "n": 7,
-      "step": {"do":"set","row":1,"field":"startDate","value":"2026-10-20"},
-      "changes": {"toast":null,"table.rows[1].text[9]":"0","table.rows[1].fields.startDate.value":"2026-10-20","table.rows[1].fields.endDate.min":"2026-10-20"}
-    },
+    {"n":7,"step":{"do":"set","row":1,"field":"startDate","value":"2026-10-20"},"changes":{"toast":null}},
     {
       "n": 8,
       "step": {"do":"set","row":0,"field":"endDate","value":"2026-10-22"},
-      "changes": {"table.rows[0].text[9]":"2","table.rows[0].fields.endDate.value":"2026-10-22","table.rows[1].text[9]":"2","table.rows[1].fields.endDate.value":"2026-10-22","table.rows[2].text[9]":"-3","table.rows[2].fields.endDate.value":"2026-10-22"}
+      "changes": {"table.rows[0].text[9]":"2","table.rows[0].fields.endDate.value":"2026-10-22","table.rows[1].text[9]":"2","table.rows[1].fields.endDate.value":"2026-10-22"}
     },
     {
       "n": 9,
       "step": {"do":"save"},
-      "events": {"toasts":["error: Save failed: End date cant be less than start date."]},
-      "changes": {"toast":"error: Save failed: End date cant be less than start date."}
+      "events": {
+        "toasts": ["success: Planning schedule successfully saved for Order #SYN-GL!"],
+        "requests": [
+          {
+            "method": "POST",
+            "url": "/api/orders/save-dates",
+            "auth": "Bearer test-token",
+            "body": {
+              "orderNo": "SYN-GL",
+              "department": "delivery",
+              "fabricItems": [
+                {
+                  "itemId": "syn-gl_red_s/j_160",
+                  "itemData": {"OrderNo":"SYN-GL","Color":"Red","FabricConstruction":"S/J","GSM":160,"RequiredQtyKgs":500,"Buyer":"Buyer North","Allowance":5,"YarnReq":"","AllocatedQty":"","YarnBala":"","GreyReq":520,"KnitProd":500,"KnitBala":0,"NetReceivedQtyKgs":450,"NetDeliveryQtyKgs":400,"DeliBal":100,"RFD":25,"Slowmoving":5,"FFStock":10},
+                  "planType": "Tentative",
+                  "startDate": "2026-10-20",
+                  "endDate": "2026-10-22",
+                  "limitation": "",
+                  "remarks": "",
+                  "floorStartDate": "2026-10-08",
+                  "floorEndDate": "2026-10-15",
+                  "floorPlanType": "Tentative",
+                  "yarnDate": "",
+                  "yarnOkDate": "",
+                  "matchingOptionDate": "",
+                  "unit": "",
+                  "processName": ""
+                },
+                {
+                  "itemId": "syn-gl_blue_s/j_180",
+                  "itemData": {"OrderNo":"SYN-GL","Color":"Blue","FabricConstruction":"S/J","GSM":180,"RequiredQtyKgs":300,"Buyer":"Buyer North","Allowance":5,"YarnReq":"","AllocatedQty":"","YarnBala":"","GreyReq":320,"KnitProd":300,"KnitBala":0,"NetReceivedQtyKgs":250,"NetDeliveryQtyKgs":200,"DeliBal":100,"RFD":25,"Slowmoving":5,"FFStock":10},
+                  "planType": "Tentative",
+                  "startDate": "2026-10-20",
+                  "endDate": "2026-10-22",
+                  "limitation": "",
+                  "remarks": "",
+                  "floorStartDate": "2026-10-08",
+                  "floorEndDate": "2026-10-15",
+                  "floorPlanType": "Tentative",
+                  "yarnDate": "",
+                  "yarnOkDate": "",
+                  "matchingOptionDate": "",
+                  "unit": "",
+                  "processName": ""
+                },
+                {
+                  "itemId": "syn-gl_green_rib_200",
+                  "itemData": {"OrderNo":"SYN-GL","Color":"Green","FabricConstruction":"Rib","GSM":200,"RequiredQtyKgs":200,"Buyer":"Buyer North","Allowance":5,"YarnReq":"","AllocatedQty":"","YarnBala":"","GreyReq":220,"KnitProd":200,"KnitBala":0,"NetReceivedQtyKgs":150,"NetDeliveryQtyKgs":100,"DeliBal":100,"RFD":25,"Slowmoving":5,"FFStock":10},
+                  "planType": "Tentative",
+                  "startDate": "2026-10-25",
+                  "endDate": "2026-10-28",
+                  "limitation": "",
+                  "remarks": "",
+                  "floorStartDate": "2026-10-08",
+                  "floorEndDate": "2026-10-15",
+                  "floorPlanType": "Tentative",
+                  "yarnDate": "",
+                  "yarnOkDate": "",
+                  "matchingOptionDate": "",
+                  "unit": "",
+                  "processName": ""
+                }
+              ],
+              "orderStatus": "On Process"
+            }
+          },
+          {"method":"GET","url":"/api/orders/SYN-GL?dept=delivery","auth":"Bearer test-token"}
+        ]
+      },
+      "changes": {"toast":"success: Planning schedule successfully saved for Order #SYN-GL!"}
     },
     {
       "n": 10,
@@ -219,8 +283,8 @@
     {
       "n": 11,
       "step": {"do":"set","row":1,"field":"endDate","value":"2026-10-19"},
-      "events": {"toasts":["error: Start Date cannot be greater than End Date!"]},
-      "changes": {"toast":"error: Start Date cannot be greater than End Date!","table.rows[1].text[9]":"","table.rows[1].fields.endDate.value":""}
+      "events": {"toasts":["error: End Date cannot be earlier than Start Date!"]},
+      "changes": {"toast":"error: End Date cannot be earlier than Start Date!"}
     },
     {
       "n": 12,

@@ -13,7 +13,7 @@ import { withSavedExtras } from '@/features/planning/order-page/lib/plan-extras'
  *   other sections' drafts.
  */
 
-export const PLAN_DEPTS = ['yd', 'knitting', 'dyeing', 'finishing', 'delivery'] as const;
+export const PLAN_DEPTS = ['knitting', 'yd', 'dyeing', 'finishing', 'delivery'] as const;
 export type PlanDept = (typeof PLAN_DEPTS)[number];
 
 export type GroupKey = 'main' | 'floor' | 'lock';
@@ -149,7 +149,7 @@ const YD_ADDED_ROUTES = ['knitting', 'dyeing', 'delivery', 'deliveryfloor', 'del
 export function sectionsFor(routeDept: string): SectionDef[] {
   const routeKeys = routeSectionKeys(routeDept);
   const added = YD_ADDED_ROUTES.includes(routeDept) ? ['yd'] : [];
-  const rest = [...added, 'knitting', 'dyeing', 'deliveryFloor', 'deliveryLock'].filter((k) => !routeKeys.includes(k));
+  const rest = ['knitting', ...added, 'dyeing', 'deliveryFloor', 'deliveryLock'].filter((k) => !routeKeys.includes(k));
   return [...routeKeys, ...rest].map((k) => sectionDef(k, routeDept));
 }
 

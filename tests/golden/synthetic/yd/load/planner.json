@@ -4,7 +4,7 @@
   "dept": "yd",
   "role": "planner",
   "orderNo": "SYN-Y1",
-  "rules": ["GATE-05","GATE-06","GATE-08","AUTO-08","MATCH-02","AUTO-10"],
+  "rules": ["GATE-05","GATE-06","GATE-08","AUTO-08","MATCH-02","AUTO-10","SEQ-03"],
   "note": "No YD input is ever disabled, not even a Confirm row for a non-admin.",
   "steps": [
     {
@@ -118,8 +118,8 @@
               "row": "0",
               "text": ["Solid","YDB-001","05-Sep-2026",null,null,null,null,null,null,null,null,null,null,"03-Oct-2026","12-Oct-2026","05-Oct-2026","15-Oct-2026",null,null,"120","40","80","30","90"],
               "fields": {
-                "startDate": {"value":"2026-10-10","disabled":false,"title":null},
-                "endDate": {"value":"2026-10-20","disabled":false,"title":null,"min":"2026-10-10"},
+                "startDate": {"value":"2026-10-10","disabled":false,"title":null,"min":"2026-10-05"},
+                "endDate": {"value":"2026-10-20","disabled":false,"title":null,"min":"2026-10-15"},
                 "planType": {"value":"Tentative","disabled":false,"title":null},
                 "limitation": {"value":"YDL","disabled":false,"title":null},
                 "remarks": {"value":"YDR","disabled":false,"title":null},
@@ -136,8 +136,8 @@
               "row": "1",
               "text": ["Stripe","YDB-002","05-Sep-2026",null,null,null,null,null,null,null,null,null,null,"03-Oct-2026","12-Oct-2026","05-Oct-2026","15-Oct-2026",null,null,"120","40","80","30","90"],
               "fields": {
-                "startDate": {"value":"2026-10-12","disabled":false,"title":null},
-                "endDate": {"value":"2026-10-22","disabled":false,"title":null,"min":"2026-10-12"},
+                "startDate": {"value":"2026-10-12","disabled":false,"title":null,"min":"2026-10-05"},
+                "endDate": {"value":"2026-10-22","disabled":false,"title":null,"min":"2026-10-15"},
                 "planType": {"value":"Confirm","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
                 "remarks": {"value":"","disabled":false,"title":null},
@@ -154,8 +154,8 @@
               "row": "2",
               "text": ["Solid","YDB-003","05-Sep-2026",null,null,null,null,null,null,null,null,null,null,"03-Oct-2026","12-Oct-2026","05-Oct-2026","15-Oct-2026",null,null,"120","40","80","30","90"],
               "fields": {
-                "startDate": {"value":"","disabled":false,"title":null},
-                "endDate": {"value":"","disabled":false,"title":null},
+                "startDate": {"value":"","disabled":false,"title":null,"min":"2026-10-05"},
+                "endDate": {"value":"","disabled":false,"title":null,"min":"2026-10-15"},
                 "planType": {"value":"","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
                 "remarks": {"value":"","disabled":false,"title":null},
@@ -172,8 +172,8 @@
               "row": "3",
               "text": ["Solid","YDB-004","05-Sep-2026",null,null,null,null,null,null,null,null,null,null,"03-Oct-2026","12-Oct-2026","05-Oct-2026","15-Oct-2026",null,null,"120","40","80","30","90"],
               "fields": {
-                "startDate": {"value":"2026-10-14","disabled":false,"title":null},
-                "endDate": {"value":"2026-10-24","disabled":false,"title":null,"min":"2026-10-14"},
+                "startDate": {"value":"2026-10-14","disabled":false,"title":null,"min":"2026-10-05"},
+                "endDate": {"value":"2026-10-24","disabled":false,"title":null,"min":"2026-10-15"},
                 "planType": {"value":"Tentative","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
                 "remarks": {"value":"","disabled":false,"title":null},

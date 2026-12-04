@@ -79,7 +79,7 @@ export const RULES: RuleInfo[] = [
   { id: 'SAVE-17', what: 'Save response handling (success toast and refetch, error toasts)' },
   { id: 'SRV-01', what: 'Login token required (401/403)', uncovered: SRV_REASONS['SRV-01'] },
   { id: 'SRV-02', what: 'Buyer scope not applied to details or save', uncovered: SRV_REASONS['SRV-02'] },
-  { id: 'SRV-03', what: 'The server checks no plan rule', uncovered: SRV_REASONS['SRV-03'] },
+  { id: 'SRV-03', what: 'Server save-plans and save-dates enforce sequential planning rules 2.1 - 2.4', uncovered: SRV_REASONS['SRV-03'] },
   { id: 'SRV-04', what: 'save-dates replaces the department array ($set, upsert)', uncovered: SRV_REASONS['SRV-04'] },
   { id: 'SRV-05', what: 'Plan status recalculated after a save', uncovered: SRV_REASONS['SRV-05'] },
   { id: 'SRV-06', what: 'Server caches cleared after a save (per instance)', uncovered: SRV_REASONS['SRV-06'] },
@@ -90,6 +90,13 @@ export const RULES: RuleInfo[] = [
   { id: 'MATCH-03', what: 'Upstream Knitting / Dyeing row for a Dyeing / Delivery row' },
   { id: 'MATCH-04', what: 'SAVE-01 and SAVE-02 use the exact itemId only' },
   { id: 'STAT-01', what: 'Order Status select (per department, sent with every save, Completed not locked)' },
+  { id: 'SEQ-01', what: 'Sequential planning chain: Knitting -> YD (when YD items exist) -> Dyeing -> Delivery Floor -> Delivery Lock' },
+  { id: 'SEQ-02', what: 'Forward Start/End >= preceding Start/End across all sequential stages (Rules 2.1.1 & 2.1.2)' },
+  { id: 'SEQ-03', what: 'Calendar min/max attributes restrict invalid date selection across all sequential stages (Rule 2.2)' },
+  { id: 'SEQ-04', what: 'Pending preceding Plan Type blocks Tentative/Confirm in next stage (Rule 2.3.1)' },
+  { id: 'SEQ-05', what: 'Tentative preceding Plan Type blocks Confirm in next stage (Rule 2.3.2)' },
+  { id: 'SEQ-06', what: 'Backward Plan Type restrictions: forward Confirm/Tentative blocks downgrading preceding Plan Type for all roles (Rules 2.4.2 & 2.4.3)' },
+  { id: 'SEQ-07', what: 'Backward date restrictions: preceding dates cannot move later than or clear below subsequent dates (Rule 2.4.1)' },
 ];
 
 /** Notes on covered rules: branches that cannot be reached from the UI, and which scenario covers which branch. */
@@ -192,7 +199,7 @@ interface Evidence {
  */
 export const EVIDENCE: Record<string, Evidence> = {
   'CHG-01': { on: onStart, toast: is(T.startAfterEnd), what: 'its toast after a Start change' },
-  'CHG-02': { on: onEnd, toast: is(T.startAfterEnd), what: 'its toast after an End change' },
+  'CHG-02': { on: onEnd, toast: is(T.startAfterEnd, T.endBeforeStartOnChange), what: 'its toast after an End change' },
   'CHG-03': { on: onDate, toast: is(T.knitBlank), what: 'its toast after a date change' },
   'CHG-04': { on: onStart, toast: is(T.dyeStartBeforeKnit), what: 'its toast after a Start change' },
   'CHG-05': { on: onEnd, toast: is(T.dyeEndBeforeKnit), what: 'its toast after an End change' },
@@ -201,10 +208,15 @@ export const EVIDENCE: Record<string, Evidence> = {
   'CHG-08': { on: setOf('planType'), toast: is(T.knitBlank), what: 'its toast after a plan type change' },
   'CHG-09': { on: onTypeOrDate, toast: is(T.knitTentative), what: 'its toast after a plan type or date change' },
   'CHG-10': { on: onTypeOrDate, toast: is(T.finalConfNo), what: 'its toast after a plan type or date change' },
-  'CHG-11': { on: onTypeOrDate, toast: is(T.dyeTentativeOrBlank), what: 'its toast after a plan type or date change' },
+  'CHG-11': { on: onTypeOrDate, toast: is(T.dyeTentativeOrBlank, T.floorTentativeLockConfirm), what: 'its toast after a plan type or date change' },
   'SAVE-00': { on: onSave, toast: is(T.noItems), what: 'its toast after a save' },
   'SAVE-01': { on: onSave, toast: is(T.adminOnlyConfirm), orSaved: true, what: 'its toast after a save, or a save that goes through' },
-  'SAVE-02': { on: onSave, toast: (t, sc) => t === T.nextConfirmed(sc.dept), orSaved: true, what: 'its toast after a save, or a save that goes through' },
+  'SAVE-02': {
+    on: onSave,
+    toast: (t, sc) => t === T.nextConfirmed(sc.dept) || t === T.saveFloorConfirmBlocksDye || t === T.saveDyeConfirmBlocksKnitTentative,
+    orSaved: true,
+    what: 'its toast after a save, or a save that goes through',
+  },
   'SAVE-03': { on: onSave, toast: is(T.endBeforeStart), what: 'its toast after a save' },
   'SAVE-04': { on: onSave, toast: is(T.endBeforeStart), what: 'its toast after a save' },
   'SAVE-05': { on: onSave, toast: is(T.typeWithoutDates), what: 'its toast after a save' },
@@ -215,8 +227,8 @@ export const EVIDENCE: Record<string, Evidence> = {
   'SAVE-10': { on: onSave, toast: is(T.saveDyeEndBeforeKnit), what: 'its toast after a save' },
   'SAVE-11': { on: onSave, toast: is(T.saveDyeTypeMandatory), what: 'its toast after a save' },
   'SAVE-12': { on: onSave, toast: is(T.saveDyeMissing), what: 'its toast after a save' },
-  'SAVE-13': { on: onSave, toast: is(T.saveDeliStartBeforeDye), what: 'its toast after a save' },
-  'SAVE-14': { on: onSave, toast: is(T.saveDeliEndBeforeDye), what: 'its toast after a save' },
+  'SAVE-13': { on: onSave, toast: is(T.saveDeliStartBeforeDye, T.saveLockStartBeforeFloor, T.saveFloorStartAfterLock), what: 'its toast after a save' },
+  'SAVE-14': { on: onSave, toast: is(T.saveDeliEndBeforeDye, T.saveLockEndBeforeFloor, T.saveFloorEndAfterLock), what: 'its toast after a save' },
   'SAVE-15': { on: onSave, confirm: (t) => /^Are you sure you want to mark order '.*' as Completed\?/.test(t), what: 'the Completed confirm after a save' },
   'SAVE-16': { on: onSave, body: true, what: 'a request body after a save' },
   'SAVE-17': {

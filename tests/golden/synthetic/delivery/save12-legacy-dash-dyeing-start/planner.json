@@ -121,8 +121,8 @@
                 "floorStartDate": {"value":"2026-10-25","disabled":false,"title":null},
                 "floorEndDate": {"value":"2026-11-03","disabled":false,"title":null,"min":"2026-10-25"},
                 "floorPlanType": {"value":"Tentative","disabled":false,"title":null},
-                "startDate": {"value":"","disabled":true,"title":"Dyeing plan is missing for this item","greyed":true},
-                "endDate": {"value":"","disabled":true,"title":"Dyeing plan is missing for this item","greyed":true},
+                "startDate": {"value":"","disabled":true,"title":"Dyeing plan is missing for this item","min":"2026-10-25","greyed":true},
+                "endDate": {"value":"","disabled":true,"title":"Dyeing plan is missing for this item","min":"2026-11-03","greyed":true},
                 "planType": {"value":"","disabled":true,"title":"Dyeing plan is missing for this item","greyed":true},
                 "limitation": {"value":"","disabled":false,"title":null},
                 "remarks": {"value":"","disabled":false,"title":null}

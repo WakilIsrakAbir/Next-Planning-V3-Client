@@ -1,10 +1,23 @@
 import type { Dispatch, SetStateAction } from 'react';
-import { findUpstreamPlans, type Loose } from '@/features/planning/lib/order-plan-logic';
+import { type Loose } from '@/features/planning/lib/order-plan-logic';
+import {
+  getStageBounds,
+  normPlanType,
+  readStageFields,
+  stageOfDeptGroup,
+  STAGE_LABELS,
+  toIsoDay,
+  validateStageDateChange,
+  validateStagePlanTypeChange,
+  validateStageRowForSave,
+  type PlanStage,
+} from '@/features/planning/lib/plan-sequence';
 
 export interface DeptPlanLogicContext {
   dept: string;
   orderNo: string;
   order: Loose;
+  /** Saved (or overlaid) plan data for cross-department comparisons. */
   planData: Loose;
   planItems: Loose[];
   setPlanItems: Dispatch<SetStateAction<Loose[]>>;
@@ -15,569 +28,668 @@ export interface DeptPlanLogicContext {
   isKnitBeforeYarnAllowed?: (item: Loose) => boolean;
 }
 
+function shiftDaysIso(isoDate: string, delta: number): string {
+  if (!isoDate) return '';
+  const d = new Date(isoDate);
+  if (isNaN(d.getTime())) return '';
+  d.setDate(d.getDate() + delta);
+  return d.toISOString().split('T')[0];
+}
+
+/** Applies a deterministic row-map transformation over the latest `prev` items so sibling groups never clobber each other. */
+function patchRows(prev: Loose[], fn: (rows: Loose[]) => Loose[]): Loose[] {
+  const next = [...prev];
+  return fn(next);
+}
+
 export function createDeptPlanLogic(ctx: DeptPlanLogicContext) {
   const { dept, orderNo, order, planData, planItems, setPlanItems, orderStatus, setOrderStatus, isAdmin, showToast } = ctx;
+  const allowBeforeYarn = (item: Loose) => Boolean(ctx.isKnitBeforeYarnAllowed?.(item));
 
-  // Helper to extract upstream Knitting and Dyeing plans for cross-department checks
-  const getUpstreamPlans = (item: Loose) => findUpstreamPlans(planData, item);
+  const mainStage: PlanStage = stageOfDeptGroup(dept, dept === 'delivery' ? 'lock' : 'main');
 
-  // ==========================================================
-  // EXACT EXP CONDITIONS (from detailed-view.js & table-headers.js)
-  // ==========================================================
+  function isValidStartDate(index: number, newStart: string, currentEnd: string): boolean {
+    const item = planItems[index];
+    if (!item) return false;
+    const probe = currentEnd !== undefined ? { ...item, endDate: currentEnd } : item;
+    const res = validateStageDateChange({
+      stage: mainStage,
+      field: 'startDate',
+      newValue: newStart,
+      item: probe,
+      rowIndex: index,
+      sameDeptRows: planItems,
+      order,
+      planData,
+      isKnitBeforeYarnAllowed: allowBeforeYarn(item),
+    });
+    if (!res.valid && res.message) showToast(res.message, 'error');
+    return res.valid;
+  }
 
-  // 1. isValidStartDate (Exp detailed-view.js lines 640-662)
-  const isValidStartDate = (item: Loose, newStart: string): boolean => {
-    if (!newStart) return true;
-    const endVal = item.endDate;
-    if (newStart && endVal && new Date(newStart) > new Date(endVal)) {
-      showToast('Start Date cannot be greater than End Date!');
-      return false;
+  function isValidEndDate(index: number, newEnd: string, currentStart: string): boolean {
+    const item = planItems[index];
+    if (!item) return false;
+    const probe = currentStart !== undefined ? { ...item, startDate: currentStart } : item;
+    const res = validateStageDateChange({
+      stage: mainStage,
+      field: 'endDate',
+      newValue: newEnd,
+      item: probe,
+      rowIndex: index,
+      sameDeptRows: planItems,
+      order,
+      planData,
+      isKnitBeforeYarnAllowed: allowBeforeYarn(item),
+    });
+    if (!res.valid && res.message) showToast(res.message, 'error');
+    return res.valid;
+  }
+
+  function isValidPlanType(index: number, newType: string): boolean {
+    const item = planItems[index];
+    if (!item) return false;
+    const res = validateStagePlanTypeChange({
+      stage: mainStage,
+      newType,
+      item,
+      rowIndex: index,
+      sameDeptRows: planItems,
+      order,
+      planData,
+    });
+    if (!res.valid && res.message) showToast(res.message, 'error');
+    return res.valid;
+  }
+
+  const handleYarnDateChange = (index: number, newDate: string) => {
+    const target = planItems[index];
+    if (!target) return;
+
+    const cleanDate = toIsoDay(newDate);
+    if (!cleanDate) {
+      const bounds = getStageBounds({
+        stage: 'knitting',
+        item: target,
+        rowIndex: index,
+        sameDeptRows: planItems,
+        order,
+        planData,
+        isKnitBeforeYarnAllowed: allowBeforeYarn(target),
+      });
+      if (normPlanType(target.planType) === 'Confirm' && bounds.nextStage && bounds.nextPlanRank >= 1) {
+        showToast(
+          `${bounds.nextLabel} Plan Type is ${bounds.nextPlanRank === 2 ? 'Confirm' : 'Tentative'}. Cannot clear Yarn Date and drop Confirm.`,
+          'error'
+        );
+        return;
+      }
     }
 
-    if (dept === 'dyeing' && newStart) {
-      const { knitItem } = getUpstreamPlans(item);
-      const knitStart = knitItem?.startDate || knitItem?.planStart;
-      const knitEnd = knitItem?.endDate || knitItem?.planEnd;
-      const knitType = knitItem?.planType;
-
-      if (!knitStart && !knitEnd && (!knitType || knitType === 'Select' || knitType === '')) {
-        showToast('Cannot set Dyeing plan because Knitting plan is blank!');
-        return false;
+    let blockedPush = false;
+    let showedDropToast = false;
+    const applyYarnToRow = (row: Loose, rowIdx: number, allRows: Loose[]): Loose | null => {
+      const copy: Loose = { ...row, yarnDate: newDate };
+      const knitBeforeYarnOk = allowBeforeYarn(copy);
+      if (newDate && !knitBeforeYarnOk) {
+        const bounds = getStageBounds({
+          stage: 'knitting',
+          item: copy,
+          rowIndex: rowIdx,
+          sameDeptRows: allRows,
+          order,
+          planData,
+          isKnitBeforeYarnAllowed: false,
+        });
+        if (copy.startDate && copy.startDate < newDate) {
+          if (bounds.nextMaxStart && newDate > bounds.nextMaxStart) {
+            if (rowIdx === index) {
+              showToast(`Knitting Start Date cannot be later than ${bounds.nextLabel} Start Date!`, 'error');
+              blockedPush = true;
+            }
+            return null;
+          }
+          copy.startDate = newDate;
+        }
+        if (copy.endDate && copy.endDate < newDate) {
+          if (bounds.nextMaxEnd && newDate > bounds.nextMaxEnd) {
+            if (rowIdx === index) {
+              showToast(`Knitting End Date cannot be later than ${bounds.nextLabel} End Date!`, 'error');
+              blockedPush = true;
+            }
+            return null;
+          }
+          copy.endDate = newDate;
+        }
       }
-
-      if (knitStart && knitStart !== '-' && new Date(newStart).setHours(0, 0, 0, 0) < new Date(knitStart).setHours(0, 0, 0, 0)) {
-        showToast('Dyeing Start Date cannot be less than Knitting Start Date!');
-        return false;
+      if (!newDate && normPlanType(copy.planType) === 'Confirm') {
+        const bounds = getStageBounds({ stage: 'knitting', item: copy, rowIndex: rowIdx, sameDeptRows: allRows, order, planData });
+        if (bounds.nextStage && bounds.nextPlanRank >= 1) {
+          return null;
+        }
+        copy.planType = '';
+        if (!showedDropToast) {
+          showedDropToast = true;
+          showToast("Without Yarn Date input, Knitting Plan Type cannot be 'Confirm'!", 'error');
+        }
       }
-    }
+      return copy;
+    };
 
-    return true;
+    const preview = applyYarnToRow(target, index, planItems);
+    if (blockedPush || !preview) return;
+
+    setPlanItems((prev) =>
+      patchRows(prev, (rows) => {
+        const self = rows[index] ? applyYarnToRow(rows[index], index, rows) : null;
+        if (self) rows[index] = self;
+        if (index === 0) {
+          for (let i = 1; i < rows.length; i++) {
+            const cascaded = applyYarnToRow(rows[i], i, rows);
+            if (cascaded) rows[i] = cascaded;
+          }
+        }
+        return rows;
+      })
+    );
   };
 
-  // 2. isValidEndDate (Exp detailed-view.js lines 664-686)
-  const isValidEndDate = (item: Loose, newEnd: string): boolean => {
-    if (!newEnd) return true;
-    const startVal = item.startDate;
-    if (startVal && newEnd && new Date(startVal) > new Date(newEnd)) {
-      showToast('Start Date cannot be greater than End Date!');
-      return false;
+  const handleStartDateChange = (index: number, newStart: string) => {
+    const target = planItems[index];
+    if (!target) return;
+
+    const check = validateStageDateChange({
+      stage: mainStage,
+      field: 'startDate',
+      newValue: newStart,
+      item: target,
+      rowIndex: index,
+      sameDeptRows: planItems,
+      order,
+      planData,
+      isKnitBeforeYarnAllowed: allowBeforeYarn(target),
+    });
+    if (!check.valid) {
+      if (check.message) showToast(check.message, 'error');
+      return;
+    }
+    if (!newStart && normPlanType(target.planType)) {
+      showToast('Start and End dates are required to set Plan Type.', 'error');
     }
 
-    if (dept === 'dyeing' && newEnd) {
-      const { knitItem } = getUpstreamPlans(item);
-      const knitStart = knitItem?.startDate || knitItem?.planStart;
-      const knitEnd = knitItem?.endDate || knitItem?.planEnd;
-      const knitType = knitItem?.planType;
+    setPlanItems((prev) =>
+      patchRows(prev, (rows) => {
+        const cur = rows[index];
+        if (!cur) return rows;
+        const nextRow: Loose = { ...cur, startDate: newStart };
+        if (dept === 'yd') nextRow.floorStartDate = newStart ? shiftDaysIso(newStart, -4) : '';
+        if (!newStart && normPlanType(nextRow.planType)) nextRow.planType = '';
+        rows[index] = nextRow;
 
-      if (!knitStart && !knitEnd && (!knitType || knitType === 'Select' || knitType === '')) {
-        showToast('Cannot set Dyeing plan because Knitting plan is blank!');
-        return false;
-      }
+        if (index === 0) {
+          let showedFinalNoToast = false;
+          for (let i = 1; i < rows.length; i++) {
+            const row = rows[i];
+            let candidateEnd = row.endDate || '';
+            const candidate: Loose = { ...row };
+            if (newStart && candidateEnd && newStart > candidateEnd) {
+              const bounds = getStageBounds({ stage: mainStage, item: candidate, rowIndex: i, sameDeptRows: rows, order, planData });
+              if (bounds.nextMaxEnd && newStart > bounds.nextMaxEnd) continue;
+              candidateEnd = newStart;
+              candidate.endDate = newStart;
+            }
+            const rowCheck = validateStageDateChange({
+              stage: mainStage,
+              field: 'startDate',
+              newValue: newStart,
+              item: candidate,
+              rowIndex: i,
+              sameDeptRows: rows,
+              order,
+              planData,
+              isKnitBeforeYarnAllowed: allowBeforeYarn(candidate),
+            });
+            if (!rowCheck.valid) continue;
 
-      if (knitEnd && knitEnd !== '-' && new Date(newEnd).setHours(0, 0, 0, 0) < new Date(knitEnd).setHours(0, 0, 0, 0)) {
-        showToast('Dyeing End Date cannot be less than Knitting End Date!');
-        return false;
-      }
-    }
-
-    return true;
+            const nextCopy: Loose = { ...candidate, startDate: newStart };
+            if (dept === 'yd') {
+              nextCopy.floorStartDate = newStart ? shiftDaysIso(newStart, -4) : '';
+              if (candidateEnd !== row.endDate) {
+                nextCopy.floorEndDate = candidateEnd ? shiftDaysIso(candidateEnd, -4) : '';
+              }
+            }
+            if (!newStart) nextCopy.planType = '';
+            if (dept === 'dyeing' && order?.finalConfirmation === 'No' && normPlanType(nextCopy.planType) === 'Confirm') {
+              const rowBounds = getStageBounds({ stage: 'dyeing', item: nextCopy, rowIndex: i, sameDeptRows: rows, order, planData });
+              if (!rowBounds.nextStage || rowBounds.nextPlanRank < 2) {
+                nextCopy.planType = '';
+                if (!showedFinalNoToast) {
+                  showedFinalNoToast = true;
+                  showToast("Cannot confirm Dyeing because Final Confirmation is 'No'.", 'error');
+                }
+              }
+            }
+            rows[i] = nextCopy;
+          }
+        }
+        return rows;
+      })
+    );
   };
 
-  // 3. isValidPlanType (Exp detailed-view.js lines 688-728)
-  const isValidPlanType = (item: Loose, startVal: string, endVal: string, planTypeVal: string): boolean => {
-    if (!planTypeVal || planTypeVal === 'Select') return true;
+  const handleEndDateChange = (index: number, newEnd: string) => {
+    const target = planItems[index];
+    if (!target) return;
 
-    // Both Start and End are required
-    if ((planTypeVal === 'Confirm' || planTypeVal === 'Tentative') && (!startVal || !endVal)) {
-      showToast('Start and End dates are required to set Plan Type.');
+    const check = validateStageDateChange({
+      stage: mainStage,
+      field: 'endDate',
+      newValue: newEnd,
+      item: target,
+      rowIndex: index,
+      sameDeptRows: planItems,
+      order,
+      planData,
+      isKnitBeforeYarnAllowed: allowBeforeYarn(target),
+    });
+    if (!check.valid) {
+      if (check.message) showToast(check.message, 'error');
+      return;
+    }
+    if (!newEnd && normPlanType(target.planType)) {
+      showToast('Start and End dates are required to set Plan Type.', 'error');
+    }
+
+    setPlanItems((prev) =>
+      patchRows(prev, (rows) => {
+        const cur = rows[index];
+        if (!cur) return rows;
+        const nextRow: Loose = { ...cur, endDate: newEnd };
+        if (dept === 'yd') nextRow.floorEndDate = newEnd ? shiftDaysIso(newEnd, -4) : '';
+        if (!newEnd && normPlanType(nextRow.planType)) nextRow.planType = '';
+        rows[index] = nextRow;
+
+        if (index === 0) {
+          let showedFinalNoToast = false;
+          for (let i = 1; i < rows.length; i++) {
+            const row = rows[i];
+            const rowCheck = validateStageDateChange({
+              stage: mainStage,
+              field: 'endDate',
+              newValue: newEnd,
+              item: row,
+              rowIndex: i,
+              sameDeptRows: rows,
+              order,
+              planData,
+              isKnitBeforeYarnAllowed: allowBeforeYarn(row),
+            });
+            if (!rowCheck.valid) continue;
+
+            const nextCopy: Loose = { ...row, endDate: newEnd };
+            if (dept === 'yd') nextCopy.floorEndDate = newEnd ? shiftDaysIso(newEnd, -4) : '';
+            if (!newEnd) nextCopy.planType = '';
+            if (dept === 'dyeing' && order?.finalConfirmation === 'No' && normPlanType(nextCopy.planType) === 'Confirm') {
+              const rowBounds = getStageBounds({ stage: 'dyeing', item: nextCopy, rowIndex: i, sameDeptRows: rows, order, planData });
+              if (!rowBounds.nextStage || rowBounds.nextPlanRank < 2) {
+                nextCopy.planType = '';
+                if (!showedFinalNoToast) {
+                  showedFinalNoToast = true;
+                  showToast("Cannot confirm Dyeing because Final Confirmation is 'No'.", 'error');
+                }
+              }
+            }
+            rows[i] = nextCopy;
+          }
+        }
+        return rows;
+      })
+    );
+  };
+
+  const handlePlanTypeChange = (index: number, newType: string) => {
+    const target = planItems[index];
+    if (!target) return;
+
+    const check = validateStagePlanTypeChange({
+      stage: mainStage,
+      newType,
+      item: target,
+      rowIndex: index,
+      sameDeptRows: planItems,
+      order,
+      planData,
+    });
+    if (!check.valid) {
+      if (check.message) showToast(check.message, 'error');
+      return;
+    }
+
+    setPlanItems((prev) =>
+      patchRows(prev, (rows) => {
+        const cur = rows[index];
+        if (!cur) return rows;
+        rows[index] = { ...cur, planType: newType };
+        if (index === 0) {
+          let shownToast = false;
+          for (let i = 1; i < rows.length; i++) {
+            const row = rows[i];
+            const rowCheck = validateStagePlanTypeChange({
+              stage: mainStage,
+              newType,
+              item: row,
+              rowIndex: i,
+              sameDeptRows: rows,
+              order,
+              planData,
+            });
+            if (rowCheck.valid) {
+              rows[i] = { ...row, planType: newType };
+            } else if (!shownToast && rowCheck.message) {
+              shownToast = true;
+              showToast(rowCheck.message, 'error');
+            }
+          }
+        }
+        return rows;
+      })
+    );
+  };
+
+  const handleUnitProcessChange = (index: number, field: string, val: string) => {
+    setPlanItems((prev) =>
+      patchRows(prev, (rows) => {
+        if (!rows[index]) return rows;
+        rows[index] = { ...rows[index], [field]: val };
+        if (index === 0) {
+          for (let i = 1; i < rows.length; i++) {
+            rows[i] = { ...rows[i], [field]: val };
+          }
+        }
+        return rows;
+      })
+    );
+  };
+
+  const handleFloorChange = (index: number, field: string, val: string) => {
+    const target = planItems[index];
+    if (!target) return;
+
+    if (dept === 'delivery') {
+      if (field === 'floorStartDate' || field === 'floorEndDate') {
+        const dateField = field === 'floorStartDate' ? 'startDate' : 'endDate';
+        const check = validateStageDateChange({
+          stage: 'deliveryFloor',
+          field: dateField,
+          newValue: val,
+          item: target,
+          rowIndex: index,
+          sameDeptRows: planItems,
+          order,
+          planData,
+        });
+        if (!check.valid) {
+          if (check.message) showToast(check.message, 'error');
+          return;
+        }
+        if (!val && normPlanType(target.floorPlanType)) {
+          showToast('Start and End dates are required to set Plan Type.', 'error');
+        }
+
+        setPlanItems((prev) =>
+          patchRows(prev, (rows) => {
+            const cur = rows[index];
+            if (!cur) return rows;
+            const nextRow: Loose = { ...cur, [field]: val };
+            if (!val && normPlanType(nextRow.floorPlanType)) nextRow.floorPlanType = '';
+            rows[index] = nextRow;
+
+            if (index === 0) {
+              for (let i = 1; i < rows.length; i++) {
+                const row = rows[i];
+                const rowCheck = validateStageDateChange({
+                  stage: 'deliveryFloor',
+                  field: dateField,
+                  newValue: val,
+                  item: row,
+                  rowIndex: i,
+                  sameDeptRows: rows,
+                  order,
+                  planData,
+                });
+                if (!rowCheck.valid) continue;
+                const nextCopy: Loose = { ...row, [field]: val };
+                if (!val) nextCopy.floorPlanType = '';
+                rows[i] = nextCopy;
+              }
+            }
+            return rows;
+          })
+        );
+        return;
+      }
+
+      if (field === 'floorPlanType') {
+        const check = validateStagePlanTypeChange({
+          stage: 'deliveryFloor',
+          newType: val,
+          item: target,
+          rowIndex: index,
+          sameDeptRows: planItems,
+          order,
+          planData,
+        });
+        if (!check.valid) {
+          if (check.message) showToast(check.message, 'error');
+          return;
+        }
+
+        setPlanItems((prev) =>
+          patchRows(prev, (rows) => {
+            const cur = rows[index];
+            if (!cur) return rows;
+            rows[index] = { ...cur, floorPlanType: val };
+            if (index === 0) {
+              let shownToast = false;
+              for (let i = 1; i < rows.length; i++) {
+                const row = rows[i];
+                const rowCheck = validateStagePlanTypeChange({
+                  stage: 'deliveryFloor',
+                  newType: val,
+                  item: row,
+                  rowIndex: i,
+                  sameDeptRows: rows,
+                  order,
+                  planData,
+                });
+                if (rowCheck.valid) {
+                  rows[i] = { ...row, floorPlanType: val };
+                } else if (!shownToast && rowCheck.message) {
+                  shownToast = true;
+                  showToast(rowCheck.message, 'error');
+                }
+              }
+            }
+            return rows;
+          })
+        );
+        return;
+      }
+    }
+
+    setPlanItems((prev) =>
+      patchRows(prev, (rows) => {
+        if (!rows[index]) return rows;
+        rows[index] = { ...rows[index], [field]: val };
+        if (index === 0) {
+          for (let i = 1; i < rows.length; i++) {
+            rows[i] = { ...rows[i], [field]: val };
+          }
+        }
+        return rows;
+      })
+    );
+  };
+
+  const handleYarnOkDateChange = (index: number, val: string) => {
+    setPlanItems((prev) =>
+      patchRows(prev, (rows) => {
+        if (!rows[index]) return rows;
+        rows[index] = { ...rows[index], yarnOkDate: val };
+        if (index === 0) {
+          for (let i = 1; i < rows.length; i++) {
+            rows[i] = { ...rows[i], yarnOkDate: val };
+          }
+        }
+        return rows;
+      })
+    );
+  };
+
+  const handleMatchingOptionDateChange = (index: number, val: string) => {
+    setPlanItems((prev) =>
+      patchRows(prev, (rows) => {
+        if (!rows[index]) return rows;
+        rows[index] = { ...rows[index], matchingOptionDate: val };
+        if (index === 0) {
+          for (let i = 1; i < rows.length; i++) {
+            rows[i] = { ...rows[i], matchingOptionDate: val };
+          }
+        }
+        return rows;
+      })
+    );
+  };
+
+  const handleCustomQtyChange = (index: number, field: string, val: string) => {
+    setPlanItems((prev) =>
+      patchRows(prev, (rows) => {
+        if (!rows[index]) return rows;
+        rows[index] = { ...rows[index], [field]: val };
+        return rows;
+      })
+    );
+  };
+
+  const handleTextChange = (index: number, field: string, val: string) => {
+    setPlanItems((prev) =>
+      patchRows(prev, (rows) => {
+        if (!rows[index]) return rows;
+        rows[index] = { ...rows[index], [field]: val };
+        if (index === 0) {
+          for (let i = 1; i < rows.length; i++) {
+            rows[i] = { ...rows[i], [field]: val };
+          }
+        }
+        return rows;
+      })
+    );
+  };
+
+  /**
+   * Full pre-save validation (SAVE-00..14 + Sequential 2.1, 2.3, 2.4 for all users including Admin).
+   */
+  const validateForSave = (overrideItems?: Loose[], groups?: Array<'main' | 'floor' | 'lock'>): boolean => {
+    const items = overrideItems ?? planItems;
+    if (items.length === 0) {
+      showToast('No fabric items to save! Please upload department data first.');
       return false;
     }
 
-    // Knitting specific: Confirm requires Yarn Date (table-headers.js line 221)
-    if (dept === 'knitting' && planTypeVal === 'Confirm') {
-      const yarnVal = item.yarnDate;
-      if (!yarnVal || yarnVal === '-' || yarnVal === 'N/A') {
-        showToast("Without Yarn Date input, Knitting Plan Type cannot be 'Confirm'!");
-        return false;
-      }
-    }
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      const orig = planData?.[dept]?.find((p: Loose) => p.itemId === item.itemId);
 
-    // Dyeing specific: checks knitting plan and final confirmation
-    if (dept === 'dyeing' && planTypeVal) {
-      const { knitItem } = getUpstreamPlans(item);
-      const knitStart = knitItem?.startDate || knitItem?.planStart;
-      const knitEnd = knitItem?.endDate || knitItem?.planEnd;
-      const knitType = String(knitItem?.planType || '').trim();
-
-      if (!knitStart && !knitEnd && (!knitType || knitType === 'Select' || knitType === '')) {
-        showToast('Cannot set Dyeing plan because Knitting plan is blank!');
-        return false;
+      // SAVE-01: Non-Admin cannot modify an already-saved Confirm row
+      if (!isAdmin && orig?.planType === 'Confirm') {
+        const changed =
+          orig.planType !== item.planType ||
+          orig.startDate !== item.startDate ||
+          orig.endDate !== item.endDate;
+        if (changed) {
+          showToast('Save failed: Only Admin can change a Confirmed plan!');
+          return false;
+        }
       }
 
-      if (planTypeVal === 'Confirm' && knitType === 'Tentative') {
-        showToast('Cannot confirm Dyeing when Knitting is Tentative.');
+      // SAVE-02: Non-Admin downstream Confirm lock by exact itemId
+      if (!isAdmin && orig) {
+        let nextConfirmed = false;
+        if (dept === 'knitting' && planData?.dyeing) {
+          const dMatch = planData.dyeing.find((d: Loose) => d.itemId === item.itemId);
+          if (dMatch?.planType === 'Confirm') nextConfirmed = true;
+        } else if (dept === 'dyeing' && planData?.delivery) {
+          const delMatch = planData.delivery.find((d: Loose) => d.itemId === item.itemId);
+          if (delMatch?.planType === 'Confirm') nextConfirmed = true;
+        }
+        if (nextConfirmed) {
+          const changed =
+            orig.planType !== item.planType ||
+            orig.startDate !== item.startDate ||
+            orig.endDate !== item.endDate;
+          if (changed) {
+            showToast(`Save failed: Cannot change ${dept} because the next department is already Confirmed!`);
+            return false;
+          }
+        }
+      }
+
+      // Same-dept floor dates on non-delivery (e.g., YD / legacy knitting floor)
+      if (dept !== 'delivery' && item.floorStartDate && item.floorEndDate && item.floorEndDate < item.floorStartDate) {
+        showToast('Save failed: End date cant be less than start date.');
         return false;
       }
 
-      if (planTypeVal === 'Confirm') {
-        const finalConf = String(order?.finalConfirmation || '').trim().toLowerCase();
-        if (finalConf === 'no') {
-          showToast("Cannot confirm Dyeing because Final Confirmation is 'No'.");
+      const stagesToCheck: PlanStage[] =
+        dept === 'delivery'
+          ? groups && groups.includes('floor') && !groups.includes('lock')
+            ? ['deliveryFloor']
+            : groups && groups.includes('lock') && !groups.includes('floor')
+              ? ['deliveryLock']
+              : ['deliveryFloor', 'deliveryLock']
+          : [mainStage];
+
+      if (dept === 'delivery' && stagesToCheck.length === 1) {
+        if (stagesToCheck[0] === 'deliveryFloor') {
+          const lockFields = readStageFields('deliveryLock', item);
+          if (lockFields.startDate || lockFields.endDate || lockFields.planType) {
+            stagesToCheck.push('deliveryLock');
+          }
+        } else if (stagesToCheck[0] === 'deliveryLock') {
+          const floorFields = readStageFields('deliveryFloor', item);
+          if (floorFields.startDate || floorFields.endDate || floorFields.planType) {
+            stagesToCheck.unshift('deliveryFloor');
+          }
+        }
+      }
+
+      for (const stage of stagesToCheck) {
+        const res = validateStageRowForSave({
+          stage,
+          item,
+          rowIndex: i,
+          sameDeptRows: items,
+          order,
+          planData,
+          isKnitBeforeYarnAllowed: allowBeforeYarn(item),
+        });
+        if (!res.valid) {
+          showToast(res.message || `Save failed: ${STAGE_LABELS[stage]} validation error.`);
           return false;
         }
       }
     }
 
-    // Delivery specific: Confirm requires Dyeing not Tentative or blank
-    if (dept === 'delivery' && planTypeVal) {
-      const { dyeItem } = getUpstreamPlans(item);
-      const dyeType = String(dyeItem?.planType || '').trim();
-
-      if (planTypeVal === 'Confirm' && (dyeType === 'Tentative' || dyeType === '-' || dyeType === '')) {
-        showToast('Cannot confirm Delivery when Dyeing is Tentative or blank.');
-        return false;
-      }
-    }
-
     return true;
   };
 
-  // ==========================================================
-  // EVENT HANDLERS WITH EXP CASCADING AUTO-FILL (index === 0)
-  // ==========================================================
-
-  // 1. Yarn Date Change (Knitting) - Exp table-headers.js autoFillYarnDate
-  const handleYarnDateChange = (index: number, val: string) => {
-    const syncRow = (it: Loose) => {
-      const updated = { ...it, yarnDate: val };
-      if (!val && updated.planType === 'Confirm') {
-        updated.planType = '';
-      }
-      const allowBefore = dept === 'knitting' && Boolean(ctx.isKnitBeforeYarnAllowed?.(updated));
-      if (val && !allowBefore && updated.startDate && updated.startDate < val) {
-        updated.startDate = val;
-      }
-      const minEnd = allowBefore ? updated.startDate || '' : updated.startDate || val;
-      if (minEnd && updated.endDate && updated.endDate < minEnd) {
-        updated.endDate = minEnd;
-      }
-      return updated;
-    };
-
-    setPlanItems((prev) => {
-      const next = [...prev];
-      if (index === 0) {
-        return next.map(syncRow);
-      } else {
-        const updated = syncRow(next[index]);
-        if (!val && next[index].planType === 'Confirm') {
-          showToast("Without Yarn Date input, Knitting Plan Type cannot be 'Confirm'!");
-        }
-        next[index] = updated;
-        return next;
-      }
-    });
-
-    if (index === 0 && !val) {
-      showToast("Without Yarn Date input, Knitting Plan Type cannot be 'Confirm'!");
-    }
-  };
-
-  // 2. Start Date Change - Exp detailed-view.js lines 730-755 & YD syncFloorDates
-  const handleStartDateChange = (index: number, newStart: string) => {
-    const currentItem = planItems[index];
-
-    if (!isValidStartDate(currentItem, newStart)) {
-      setPlanItems((prev) => {
-        const next = [...prev];
-        next[index] = { ...next[index], startDate: '' };
-        return next;
-      });
-      return;
-    }
-
-    setPlanItems((prev) => {
-      const next = [...prev];
-      if (index === 0) {
-        return next.map((it) => {
-          const updated = { ...it, startDate: newStart };
-          if (updated.endDate && updated.endDate < newStart) {
-            updated.endDate = newStart;
-          }
-          // YD Floor Sync (table-headers.js lines 263-288: floorStart = startDate - 4 days)
-          if (dept === 'yd') {
-            if (newStart) {
-              const d = new Date(newStart);
-              d.setDate(d.getDate() - 4);
-              updated.floorStartDate = d.toISOString().split('T')[0];
-            } else {
-              updated.floorStartDate = '';
-            }
-          }
-          if (!isValidPlanType(updated, newStart, updated.endDate, updated.planType)) {
-            updated.planType = '';
-          }
-          return updated;
-        });
-      } else {
-        const updated = { ...next[index], startDate: newStart };
-        if (updated.endDate && updated.endDate < newStart) {
-          updated.endDate = newStart;
-        }
-        if (dept === 'yd') {
-          if (newStart) {
-            const d = new Date(newStart);
-            d.setDate(d.getDate() - 4);
-            updated.floorStartDate = d.toISOString().split('T')[0];
-          } else {
-            updated.floorStartDate = '';
-          }
-        }
-        if (!isValidPlanType(updated, newStart, updated.endDate, updated.planType)) {
-          updated.planType = '';
-        }
-        next[index] = updated;
-        return next;
-      }
-    });
-  };
-
-  // 3. End Date Change - Exp detailed-view.js lines 757-782 & YD syncFloorDates
-  const handleEndDateChange = (index: number, newEnd: string) => {
-    const currentItem = planItems[index];
-
-    if (!isValidEndDate(currentItem, newEnd)) {
-      setPlanItems((prev) => {
-        const next = [...prev];
-        next[index] = { ...next[index], endDate: '' };
-        return next;
-      });
-      return;
-    }
-
-    setPlanItems((prev) => {
-      const next = [...prev];
-      if (index === 0) {
-        return next.map((it) => {
-          const updated = { ...it, endDate: newEnd };
-          if (dept === 'yd') {
-            if (newEnd) {
-              const d = new Date(newEnd);
-              d.setDate(d.getDate() - 4);
-              updated.floorEndDate = d.toISOString().split('T')[0];
-            } else {
-              updated.floorEndDate = '';
-            }
-          }
-          if (!isValidPlanType(updated, updated.startDate, newEnd, updated.planType)) {
-            updated.planType = '';
-          }
-          return updated;
-        });
-      } else {
-        const updated = { ...next[index], endDate: newEnd };
-        if (dept === 'yd') {
-          if (newEnd) {
-            const d = new Date(newEnd);
-            d.setDate(d.getDate() - 4);
-            updated.floorEndDate = d.toISOString().split('T')[0];
-          } else {
-            updated.floorEndDate = '';
-          }
-        }
-        if (!isValidPlanType(updated, updated.startDate, newEnd, updated.planType)) {
-          updated.planType = '';
-        }
-        next[index] = updated;
-        return next;
-      }
-    });
-  };
-
-  // 4. Plan Type Change - Exp detailed-view.js lines 784-818
-  const handlePlanTypeChange = (index: number, newPlan: string) => {
-    const currentItem = planItems[index];
-
-    if (!isValidPlanType(currentItem, currentItem.startDate, currentItem.endDate, newPlan)) {
-      setPlanItems((prev) => {
-        const next = [...prev];
-        next[index] = { ...next[index], planType: '' };
-        return next;
-      });
-      return;
-    }
-
-    setPlanItems((prev) => {
-      const next = [...prev];
-      if (index === 0) {
-        return next.map((it, idx) => {
-          if (idx === 0) {
-            return { ...it, planType: newPlan };
-          }
-          if (!newPlan) {
-            return { ...it, planType: '' };
-          }
-          if (isValidPlanType(it, it.startDate, it.endDate, newPlan)) {
-            return { ...it, planType: newPlan };
-          } else {
-            return { ...it, planType: '' };
-          }
-        });
-      } else {
-        next[index] = { ...next[index], planType: newPlan };
-        return next;
-      }
-    });
-  };
-
-  // 5. Unit / Process Cascading (Dyeing / Finishing) - Exp detailed-view.js lines 603-631
-  const handleUnitProcessChange = (index: number, field: 'unit' | 'processName', value: string) => {
-    setPlanItems((prev) => {
-      const next = [...prev];
-      if (index === 0) {
-        return next.map((it) => ({ ...it, [field]: value }));
-      } else {
-        next[index] = { ...next[index], [field]: value };
-        return next;
-      }
-    });
-  };
-
-  // 6. Floor Planning Cascading (Delivery & YD) - Exp detailed-view.js lines 820-857
-  const handleFloorChange = (index: number, field: 'floorStartDate' | 'floorEndDate' | 'floorPlanType', value: string) => {
-    setPlanItems((prev) => {
-      const next = [...prev];
-      if (index === 0) {
-        return next.map((it) => ({ ...it, [field]: value }));
-      } else {
-        next[index] = { ...next[index], [field]: value };
-        return next;
-      }
-    });
-  };
-
-  // 7. YD Yarn Ok Date & Matching Option Date Cascading
-  const handleYarnOkDateChange = (index: number, val: string) => {
-    setPlanItems((prev) => {
-      const next = [...prev];
-      if (index === 0) {
-        return next.map((it) => ({ ...it, yarnOkDate: val }));
-      } else {
-        next[index] = { ...next[index], yarnOkDate: val };
-        return next;
-      }
-    });
-  };
-
-  const handleMatchingOptionDateChange = (index: number, val: string) => {
-    setPlanItems((prev) => {
-      const next = [...prev];
-      if (index === 0) {
-        return next.map((it) => ({ ...it, matchingOptionDate: val }));
-      } else {
-        next[index] = { ...next[index], matchingOptionDate: val };
-        return next;
-      }
-    });
-  };
-
-  // 8. Custom Qty change for YD (Barrier Qty, Workable Qty)
-  const handleCustomQtyChange = (index: number, field: 'barrierQty' | 'workableQty', val: string) => {
-    setPlanItems((prev) => {
-      const next = [...prev];
-      const itemDataKey = field === 'barrierQty' ? 'Barrier Qty.' : 'Workable Qty.';
-      const updatedItemData = { ...(next[index].itemData || {}), [itemDataKey]: val };
-      next[index] = { ...next[index], [field]: val, itemData: updatedItemData };
-      return next;
-    });
-  };
-
-  // Generic limitation / remarks update
-  const handleTextChange = (index: number, field: 'limitation' | 'remarks', value: string) => {
-    setPlanItems((prev) => {
-      const next = [...prev];
-      if (index === 0) {
-        return next.map((it) => ({ ...it, [field]: value }));
-      } else {
-        next[index] = { ...next[index], [field]: value };
-        return next;
-      }
-    });
-  };
-
-  // ==========================================================
-  // COMPREHENSIVE SAVE PLANNING VALIDATION (Exp save-planning.js)
-  // ==========================================================
-  const validateForSave = (): boolean => {
-    if (planItems.length === 0) {
-      showToast('No fabric items to save! Please upload department data first.');
-      return false;
-    }
-
-    let validationFailed = false;
-
-    // Check downstream department confirmation lock (save-planning.js lines 23-35)
-    const checkDownstreamConfirm = (itemId: string) => {
-      if (!planData) return false;
-      if (dept === 'dyeing' && planData.delivery) {
-        const del = planData.delivery.find((d: Loose) => d.itemId === itemId);
-        return del && del.planType === 'Confirm';
-      }
-      if (dept === 'knitting' && planData.dyeing) {
-        const dye = planData.dyeing.find((d: Loose) => d.itemId === itemId);
-        return dye && dye.planType === 'Confirm';
-      }
-      return false;
-    };
-
-    const savedMap = new Map();
-    ((planData && planData[dept]) || []).forEach((it: Loose) => {
-      if (it.itemId) savedMap.set(it.itemId, it);
-    });
-
-    for (const item of planItems) {
-      const itemId = item.itemId;
-      const existing = savedMap.get(itemId);
-      const wasConfirmed = existing && existing.planType === 'Confirm';
-
-      // 1. Only admin can revert or modify a Confirmed plan
-      if (wasConfirmed && !isAdmin && item.planType !== 'Confirm') {
-        showToast('Save failed: Only Admin can change a Confirmed plan!');
-        validationFailed = true;
-        break;
-      }
-
-      // 2. Downstream confirmation lock for non-admin
-      if (!isAdmin && checkDownstreamConfirm(itemId)) {
-        const wasStart = existing ? existing.startDate : '';
-        const wasEnd = existing ? existing.endDate : '';
-        const wasType = existing ? existing.planType : '';
-
-        if (item.startDate !== wasStart || item.endDate !== wasEnd || item.planType !== wasType) {
-          showToast(`Save failed: Cannot change ${dept} because the next department is already Confirmed!`);
-          validationFailed = true;
-          break;
-        }
-      }
-
-      // 3. Start > End date
-      if (item.startDate && item.endDate && new Date(item.startDate) > new Date(item.endDate)) {
-        showToast('Save failed: End date cant be less than start date.');
-        validationFailed = true;
-        break;
-      }
-
-      // 4. Floor start > Floor end
-      if (item.floorStartDate && item.floorEndDate && new Date(item.floorStartDate) > new Date(item.floorEndDate)) {
-        showToast('Save failed: End date cant be less than start date.');
-        validationFailed = true;
-        break;
-      }
-
-      // 5. Plan type selected without start or end date
-      if ((item.planType === 'Confirm' || item.planType === 'Tentative') && (!item.startDate || !item.endDate)) {
-        showToast('Save failed: Plan Type selected without Start and End dates.');
-        validationFailed = true;
-        break;
-      }
-
-      // 6. Knitting specific checks
-      if (dept === 'knitting') {
-        if (item.planType === 'Confirm' && (!item.yarnDate || item.yarnDate === '-' || item.yarnDate === 'N/A')) {
-          showToast("Save failed: Without Yarn Date input, Knitting Plan Type cannot be 'Confirm'!");
-          validationFailed = true;
-          break;
-        }
-        if (
-          !ctx.isKnitBeforeYarnAllowed?.(item) &&
-          item.startDate &&
-          item.yarnDate &&
-          item.yarnDate !== '-' &&
-          item.yarnDate !== 'N/A'
-        ) {
-          if (new Date(item.startDate).setHours(0, 0, 0, 0) < new Date(item.yarnDate).setHours(0, 0, 0, 0)) {
-            showToast('Save failed: Knitting Planning Start Date cannot be less than Yarn Date!');
-            validationFailed = true;
-            break;
-          }
-        }
-      }
-
-      // 7. Dyeing specific checks
-      if (dept === 'dyeing') {
-        const { knitItem } = getUpstreamPlans(item);
-        const knitType = knitItem?.planType;
-        const knitStart = knitItem?.startDate || knitItem?.planStart;
-        const knitEnd = knitItem?.endDate || knitItem?.planEnd;
-
-        const hasDyePlanInput = Boolean(item.startDate || item.endDate || (item.planType && item.planType !== 'Select'));
-
-        if (hasDyePlanInput && (!knitType || knitType === 'Select' || knitType === '-' || knitType === '')) {
-          showToast('Save failed: Knitting Plan type selection is mandatory before inputting Dyeing plan!');
-          validationFailed = true;
-          break;
-        }
-
-        if (item.startDate && knitStart && knitStart !== '-' && new Date(item.startDate).setHours(0, 0, 0, 0) < new Date(knitStart).setHours(0, 0, 0, 0)) {
-          showToast('Save failed: Dyeing Start Date cannot be before Knitting Start Date!');
-          validationFailed = true;
-          break;
-        }
-
-        if (item.endDate && knitEnd && knitEnd !== '-' && new Date(item.endDate).setHours(0, 0, 0, 0) < new Date(knitEnd).setHours(0, 0, 0, 0)) {
-          showToast('Save failed: Dyeing End Date cannot be before Knitting End Date!');
-          validationFailed = true;
-          break;
-        }
-      }
-
-      // 8. Delivery specific checks
-      if (dept === 'delivery') {
-        const { dyeItem } = getUpstreamPlans(item);
-        const dyeType = dyeItem?.planType;
-        const dyeStart = dyeItem?.startDate || dyeItem?.planStart;
-        const dyeEnd = dyeItem?.endDate || dyeItem?.planEnd;
-
-        const hasDeliPlanInput = Boolean(
-          item.startDate || item.endDate || (item.planType && item.planType !== 'Select') || item.floorStartDate || item.floorEndDate
-        );
-
-        if (hasDeliPlanInput && (!dyeType || dyeType === 'Select' || dyeType === '-' || dyeType === '')) {
-          showToast('Save failed: Dyeing Plan type selection is mandatory before inputting Delivery plan!');
-          validationFailed = true;
-          break;
-        }
-
-        const isDyeingBlank = !dyeStart || dyeStart === '-' || dyeStart === '';
-        if (hasDeliPlanInput && isDyeingBlank) {
-          showToast('Save failed: Cannot input Delivery. Dyeing plan is missing!');
-          validationFailed = true;
-          break;
-        }
-
-        if (item.startDate && dyeStart && dyeStart !== '-' && new Date(item.startDate).setHours(0, 0, 0, 0) < new Date(dyeStart).setHours(0, 0, 0, 0)) {
-          showToast('Save failed: Delivery Start Date cannot be before Dyeing Start Date!');
-          validationFailed = true;
-          break;
-        }
-
-        if (item.endDate && dyeEnd && dyeEnd !== '-' && new Date(item.endDate).setHours(0, 0, 0, 0) < new Date(dyeEnd).setHours(0, 0, 0, 0)) {
-          showToast('Save failed: Delivery End Date cannot be before Dyeing End Date!');
-          validationFailed = true;
-          break;
-        }
-      }
-    }
-
-    return !validationFailed;
-  };
-
   const confirmCompletion = (): boolean => {
-    // Confirm when marking order as Completed (save-planning.js line 171)
-    const prevStatus = planData?.[`${dept}Status`] || 'On Process';
-    const finalStatus = orderStatus;
-    if (finalStatus === 'Completed' && prevStatus !== 'Completed') {
-      if (!confirm(`Are you sure you want to mark order '${orderNo}' as Completed? It will be moved to the Completed List.`)) {
+    const prevStatus = (planData && planData[`${dept}Status`]) || 'On Process';
+    if (orderStatus === 'Completed' && prevStatus !== 'Completed') {
+      const ok = window.confirm(
+        `Are you sure you want to mark order '${orderNo}' as Completed? It will be moved to the Completed List.`
+      );
+      if (!ok) {
         setOrderStatus(prevStatus);
         return false;
       }
@@ -586,7 +698,9 @@ export function createDeptPlanLogic(ctx: DeptPlanLogicContext) {
   };
 
   return {
-    getUpstreamPlans,
+    isValidStartDate,
+    isValidEndDate,
+    isValidPlanType,
     handleYarnDateChange,
     handleStartDateChange,
     handleEndDateChange,

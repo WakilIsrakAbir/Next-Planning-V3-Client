@@ -59,7 +59,7 @@
           "itemData": {"Color":"Red","FabricConstruction":"S/J"},
           "startDate": "2026-10-05",
           "endDate": "2026-10-15",
-          "planType": "Tentative",
+          "planType": "Confirm",
           "limitation": "",
           "remarks": "",
           "yarnDate": "2026-10-01"

@@ -28,22 +28,26 @@ function setup() {
 describe('the SAVE-02 overlay (plan D5)', () => {
   it("Dyeing's downstream-Confirm check reads the Delivery rows of the same Save Data; nothing else is overlaid", () => {
     const { planData, rows, toasts, ctx } = setup();
+    // Upstream must be Confirm before Delivery can save Confirm under 2.3.2.
+    planData.knitting[0].planType = 'Confirm';
+    planData.yd[0].planType = 'Confirm';
     // Non-admin: Dyeing row 0 changed. Saved Delivery row 0 is Tentative, so Dyeing alone passes SAVE-02.
     const dyeing: PlanSaveEntry = {
       dept: 'dyeing',
       groups: ['main'],
-      rows: rows('dyeing').map((r, i) => (i === 0 ? { ...r, endDate: '2026-10-27' } : r)),
+      rows: rows('dyeing').map((r, i) => (i === 0 ? { ...r, endDate: '2026-10-27', planType: 'Confirm' } : r)),
       status: 'Pending',
     };
     expect(findFailingEntry([dyeing], ctx)).toBeNull();
     expect(toasts).toEqual([]);
 
-    // Saved together with a Delivery row 0 of type Confirm whose item id equals the Dyeing row's (the only way
+    // Saved together with a Delivery row 0 of type Confirm (Floor & Lock) whose item id equals the Dyeing row's (the only way
     // SAVE-02 matches): Dyeing's check sees that Delivery row and refuses, exactly as a Delivery save followed by a
     // Dyeing save would.
-    const deliveryRows = rows('delivery').map((r, i) => (i === 0 ? { ...r, itemId: dyeing.rows[0].itemId, planType: 'Confirm' } : r));
+    const deliveryRows = rows('delivery').map((r, i) =>
+      i === 0 ? { ...r, itemId: dyeing.rows[0].itemId, floorPlanType: 'Confirm', planType: 'Confirm' } : r
+    );
     const delivery: PlanSaveEntry = { dept: 'delivery', groups: ['floor', 'lock'], rows: deliveryRows, status: 'Tentative' };
-    // Delivery's own checks pass (its Dyeing row 0 is Tentative: Confirm is refused only on change, not at save).
     const failing = findFailingEntry([dyeing, delivery], ctx);
     expect(failing?.dept).toBe('dyeing');
     expect(toasts).toEqual([T.nextConfirmed('dyeing')]);
@@ -60,14 +64,18 @@ describe('the SAVE-02 overlay (plan D5)', () => {
   });
 
   it("Knitting's check reads the Dyeing rows of the same save", () => {
-    const { rows, toasts, ctx } = setup();
+    const { order, planData, rows, toasts, ctx } = setup();
+    order.ydItems = [];
+    planData.yd = [];
     const knitting: PlanSaveEntry = {
       dept: 'knitting',
       groups: ['main'],
-      rows: rows('knitting').map((r, i) => (i === 1 ? { ...r, endDate: '2026-10-17' } : r)),
+      rows: rows('knitting').map((r, i) => (i === 1 ? { ...r, endDate: '2026-10-17', planType: 'Confirm' } : r)),
       status: 'Tentative',
     };
-    const dyeingRows = rows('dyeing').map((r, i) => (i === 1 ? { ...r, itemId: knitting.rows[1].itemId, planType: 'Confirm' } : r));
+    const dyeingRows = rows('dyeing').map((r, i) =>
+      i === 1 ? { ...r, itemId: knitting.rows[1].itemId, planType: 'Confirm' } : r
+    );
     expect(findFailingEntry([knitting], ctx)).toBeNull();
     const failing = findFailingEntry([knitting, { dept: 'dyeing', groups: ['main'], rows: dyeingRows, status: 'Pending' }], ctx);
     expect(failing?.dept).toBe('knitting');
@@ -91,7 +99,11 @@ describe('downstream first, stop at the first failure', () => {
     expect(toasts).toEqual([T.endBeforeStart]);
     expect(findFailingEntry([knitting, dyeing], { ...ctx, isAdmin: true })?.dept).toBe('dyeing');
     expect(findFailingEntry([knitting], { ...ctx, isAdmin: true })?.dept).toBe('knitting');
-    expect(toasts).toEqual([T.endBeforeStart, T.typeWithoutDates, T.typeWithoutDates]);
+    expect(toasts).toEqual([
+      T.endBeforeStart,
+      T.typeWithoutDates,
+      'Save failed: Knitting Plan End Date is required because YD Plan already has a plan.',
+    ]);
   });
 });
 

@@ -29,10 +29,10 @@ describe('12.1 the YD section on the Knitting, Dyeing and Delivery pages', () =>
   it('section order: route section(s), then YD, Knitting, Dyeing, Delivery Floor, Delivery Lock', () => {
     const view = (route: string) => sectionsFor(route).map((s) => `${s.key}${s.isRoute ? '*' : ''}`);
     expect(view('knitting')).toEqual(['knitting*', 'yd', 'dyeing', 'deliveryFloor', 'deliveryLock']);
-    expect(view('dyeing')).toEqual(['dyeing*', 'yd', 'knitting', 'deliveryFloor', 'deliveryLock']);
-    expect(view('delivery')).toEqual(['deliveryFloor*', 'deliveryLock*', 'yd', 'knitting', 'dyeing']);
-    expect(view('deliveryfloor')).toEqual(['deliveryFloor*', 'yd', 'knitting', 'dyeing', 'deliveryLock']);
-    expect(view('deliverylock')).toEqual(['deliveryLock*', 'yd', 'knitting', 'dyeing', 'deliveryFloor']);
+    expect(view('dyeing')).toEqual(['dyeing*', 'knitting', 'yd', 'deliveryFloor', 'deliveryLock']);
+    expect(view('delivery')).toEqual(['deliveryFloor*', 'deliveryLock*', 'knitting', 'yd', 'dyeing']);
+    expect(view('deliveryfloor')).toEqual(['deliveryFloor*', 'knitting', 'yd', 'dyeing', 'deliveryLock']);
+    expect(view('deliverylock')).toEqual(['deliveryLock*', 'knitting', 'yd', 'dyeing', 'deliveryFloor']);
     // The YD page itself and the Finishing page are unchanged.
     expect(view('yd')).toEqual(['yd*', 'knitting', 'dyeing', 'deliveryFloor', 'deliveryLock']);
     expect(view('finishing')).toEqual(['finishing*', 'knitting', 'dyeing', 'deliveryFloor', 'deliveryLock']);

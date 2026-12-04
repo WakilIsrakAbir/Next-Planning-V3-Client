@@ -4,7 +4,7 @@ import InlineSpinner from '@/components/ui/InlineSpinner';
 import DeptPlanSection from '@/features/planning/order-page/components/DeptPlanSection';
 import { createDeptPlanLogic } from '@/features/planning/lib/dept-plan-logic';
 import { ydKnitPlan, type Loose } from '@/features/planning/lib/order-plan-logic';
-import { deptMetaOf, FLOOR_FIELDS, LOCK_FIELDS, type OrderPageAction, type SectionDef } from '@/features/planning/order-page/lib/order-page-model';
+import { deptMetaOf, type OrderPageAction, type SectionDef } from '@/features/planning/order-page/lib/order-page-model';
 
 /*
  * One plan section of the universal order page: a strip (title, pills, Order Status, Discard, Save, Hide/Unhide)
@@ -398,6 +398,8 @@ function sameRowsExcept(a: Loose[], b: Loose[], ignored: string[]): boolean {
  * plans only. So when only the other group's fields changed (and every other prop is the same), the section is left
  * as it is: only the edited section renders again (SPEC C2 item 10c). Every other change renders as usual.
  */
+const LOCK_TEXT_FIELDS = ['limitation', 'remarks'];
+
 function samePlanSectionProps(prev: PlanSectionProps, next: PlanSectionProps): boolean {
   for (const k of Object.keys(next) as Array<keyof PlanSectionProps>) {
     if (k !== 'rows' && prev[k] !== next[k]) return false;
@@ -405,7 +407,8 @@ function samePlanSectionProps(prev: PlanSectionProps, next: PlanSectionProps): b
   if (prev.rows === next.rows) return true;
   const { dept, columns } = next.def;
   if (dept !== 'delivery' || !columns) return false;
-  return sameRowsExcept(prev.rows, next.rows, columns === 'floor' ? LOCK_FIELDS : FLOOR_FIELDS);
+  // Text-only Lock edits (limitation/remarks) never affect Floor bounds or validation.
+  return sameRowsExcept(prev.rows, next.rows, columns === 'floor' ? LOCK_TEXT_FIELDS : ['floorPlanType']);
 }
 
 export default memo(PlanSection, samePlanSectionProps);

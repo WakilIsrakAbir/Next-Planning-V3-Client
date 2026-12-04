@@ -127,7 +127,7 @@
                 },
                 "ldPlanDate": {"value":"","disabled":false,"title":null},
                 "actualLdDate": {"value":"","disabled":false,"title":null},
-                "startDate": {"value":"2026-10-16","disabled":false,"title":null},
+                "startDate": {"value":"2026-10-16","disabled":false,"title":null,"min":"2026-10-05"},
                 "endDate": {"value":"2026-10-25","disabled":false,"title":null,"min":"2026-10-16"},
                 "planType": {"value":"Tentative","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
@@ -147,8 +147,8 @@
                 },
                 "ldPlanDate": {"value":"","disabled":false,"title":null},
                 "actualLdDate": {"value":"","disabled":false,"title":null},
-                "startDate": {"value":"2026-10-04","disabled":false,"title":null},
-                "endDate": {"value":"2026-10-20","disabled":false,"title":null,"min":"2026-10-04"},
+                "startDate": {"value":"2026-10-04","disabled":false,"title":null,"min":"2026-10-06"},
+                "endDate": {"value":"2026-10-20","disabled":false,"title":null,"min":"2026-10-16"},
                 "planType": {"value":"Tentative","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
                 "remarks": {"value":"","disabled":false,"title":null}
@@ -167,8 +167,8 @@
                 },
                 "ldPlanDate": {"value":"","disabled":false,"title":null},
                 "actualLdDate": {"value":"","disabled":false,"title":null},
-                "startDate": {"value":"2026-10-12","disabled":false,"title":null},
-                "endDate": {"value":"2026-10-14","disabled":false,"title":null,"min":"2026-10-12"},
+                "startDate": {"value":"2026-10-12","disabled":false,"title":null,"min":"2026-10-08"},
+                "endDate": {"value":"2026-10-14","disabled":false,"title":null,"min":"2026-10-18"},
                 "planType": {"value":"Tentative","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
                 "remarks": {"value":"","disabled":false,"title":null}
@@ -187,7 +187,7 @@
                 },
                 "ldPlanDate": {"value":"","disabled":false,"title":null},
                 "actualLdDate": {"value":"","disabled":false,"title":null},
-                "startDate": {"value":"2026-10-21","disabled":false,"title":null},
+                "startDate": {"value":"2026-10-21","disabled":false,"title":null,"min":"2026-10-07"},
                 "endDate": {"value":"2026-10-29","disabled":false,"title":null,"min":"2026-10-21"},
                 "planType": {"value":"Confirm","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
@@ -215,7 +215,7 @@
     {
       "n": 3,
       "step": {"do":"set","row":1,"field":"startDate","value":"2026-10-07"},
-      "changes": {"toast":null,"table.rows[1].text[10]":"13","table.rows[1].fields.startDate.value":"2026-10-07","table.rows[1].fields.endDate.min":"2026-10-07"}
+      "changes": {"toast":null,"table.rows[1].text[10]":"13","table.rows[1].fields.startDate.value":"2026-10-07"}
     },
     {
       "n": 4,

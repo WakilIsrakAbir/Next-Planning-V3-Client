@@ -122,7 +122,7 @@
                 "actualYarnDate": {"value":"","disabled":false,"title":null},
                 "startDate": {"value":"2026-10-05","disabled":false,"title":null,"min":"2026-10-01"},
                 "endDate": {"value":"2026-10-15","disabled":false,"title":null,"min":"2026-10-05"},
-                "planType": {"value":"Tentative","disabled":false,"title":null},
+                "planType": {"value":"Confirm","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
                 "remarks": {"value":"","disabled":false,"title":null}
               }
@@ -133,7 +133,7 @@
               "fields": {
                 "yarnDate": {"value":"","disabled":false,"title":null},
                 "actualYarnDate": {"value":"","disabled":false,"title":null},
-                "startDate": {"value":"2026-10-06","disabled":false,"title":null,"min":"-"},
+                "startDate": {"value":"2026-10-06","disabled":false,"title":null},
                 "endDate": {"value":"2026-10-16","disabled":false,"title":null,"min":"2026-10-06"},
                 "planType": {"value":"Tentative","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
@@ -146,7 +146,7 @@
               "fields": {
                 "yarnDate": {"value":"","disabled":false,"title":null},
                 "actualYarnDate": {"value":"","disabled":false,"title":null},
-                "startDate": {"value":"2026-10-07","disabled":false,"title":null,"min":"N/A"},
+                "startDate": {"value":"2026-10-07","disabled":false,"title":null},
                 "endDate": {"value":"2026-10-17","disabled":false,"title":null,"min":"2026-10-07"},
                 "planType": {"value":"Tentative","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
@@ -169,13 +169,13 @@
       "n": 2,
       "step": {"do":"set","row":1,"field":"planType","value":"Confirm"},
       "events": {"toasts":["error: Without Yarn Date input, Knitting Plan Type cannot be 'Confirm'!"]},
-      "changes": {"toast":"error: Without Yarn Date input, Knitting Plan Type cannot be 'Confirm'!","table.rows[1].fields.planType.value":""}
+      "changes": {"toast":"error: Without Yarn Date input, Knitting Plan Type cannot be 'Confirm'!"}
     },
     {
       "n": 3,
       "step": {"do":"set","row":2,"field":"planType","value":"Confirm"},
       "events": {"toasts":["error: Without Yarn Date input, Knitting Plan Type cannot be 'Confirm'!"]},
-      "changes": {"table.rows[2].fields.planType.value":""}
+      "changes": {}
     },
     {
       "n": 4,
@@ -194,7 +194,7 @@
                 {
                   "itemId": "syn-x1_red_s/j_160",
                   "itemData": {"OrderNo":"SYN-X1","Color":"Red","FabricConstruction":"S/J","GSM":160,"RequiredQtyKgs":500,"Buyer":"Buyer North","Allowance":5,"YarnReq":525,"AllocatedQty":250,"YarnBala":275,"GreyReq":520,"KnitProd":100,"KnitBala":420,"NetReceivedQtyKgs":0,"NetDeliveryQtyKgs":0,"DeliBal":500,"RFD":0,"Slowmoving":0,"FFStock":0},
-                  "planType": "Tentative",
+                  "planType": "Confirm",
                   "startDate": "2026-10-05",
                   "endDate": "2026-10-15",
                   "limitation": "",
@@ -211,7 +211,7 @@
                 {
                   "itemId": "syn-x1_blue_s/j_180",
                   "itemData": {"OrderNo":"SYN-X1","Color":"Blue","FabricConstruction":"S/J","GSM":180,"RequiredQtyKgs":300,"Buyer":"Buyer North","Allowance":5,"YarnReq":315,"AllocatedQty":150,"YarnBala":165,"GreyReq":320,"KnitProd":100,"KnitBala":220,"NetReceivedQtyKgs":0,"NetDeliveryQtyKgs":0,"DeliBal":300,"RFD":0,"Slowmoving":0,"FFStock":0},
-                  "planType": "",
+                  "planType": "Tentative",
                   "startDate": "2026-10-06",
                   "endDate": "2026-10-16",
                   "limitation": "",
@@ -228,7 +228,7 @@
                 {
                   "itemId": "syn-x1_green_rib_200",
                   "itemData": {"OrderNo":"SYN-X1","Color":"Green","FabricConstruction":"Rib","GSM":200,"RequiredQtyKgs":200,"Buyer":"Buyer North","Allowance":5,"YarnReq":210,"AllocatedQty":100,"YarnBala":110,"GreyReq":220,"KnitProd":100,"KnitBala":120,"NetReceivedQtyKgs":0,"NetDeliveryQtyKgs":0,"DeliBal":200,"RFD":0,"Slowmoving":0,"FFStock":0},
-                  "planType": "",
+                  "planType": "Tentative",
                   "startDate": "2026-10-07",
                   "endDate": "2026-10-17",
                   "limitation": "",

@@ -4,8 +4,8 @@
   "dept": "knitting",
   "role": "admin",
   "orderNo": "SYN-K1",
-  "rules": ["GATE-08","SAVE-07","CAS-01"],
-  "note": "min only limits the date picker: a typed Start before the Yarn Date is accepted, and the save refuses it.",
+  "rules": ["GATE-08","CAS-01"],
+  "note": "Typing a Start before Yarn Date is refused immediately on change, keeping the existing valid Start date.",
   "steps": [
     {
       "n": 1,
@@ -168,13 +168,82 @@
     {
       "n": 2,
       "step": {"do":"set","row":0,"field":"startDate","value":"2026-09-28"},
-      "changes": {"table.rows[0].text[7]":"-3","table.rows[0].text[8]":"17","table.rows[0].fields.startDate.value":"2026-09-28","table.rows[0].fields.endDate.min":"2026-09-28","table.rows[1].text[7]":"-3","table.rows[1].text[8]":"18","table.rows[1].fields.startDate.value":"2026-09-28","table.rows[1].fields.endDate.min":"2026-09-28","table.rows[2].text[8]":"11","table.rows[2].fields.startDate.value":"2026-09-28","table.rows[2].fields.endDate.min":"2026-09-28"}
+      "events": {"toasts":["error: Knitting Start Date cannot be less than Yarn Date!"]},
+      "changes": {"toast":"error: Knitting Start Date cannot be less than Yarn Date!"}
     },
     {
       "n": 3,
       "step": {"do":"save"},
-      "events": {"toasts":["error: Save failed: Knitting Planning Start Date cannot be less than Yarn Date!"]},
-      "changes": {"toast":"error: Save failed: Knitting Planning Start Date cannot be less than Yarn Date!"}
+      "events": {
+        "toasts": ["success: Planning schedule successfully saved for Order #SYN-K1!"],
+        "requests": [
+          {
+            "method": "POST",
+            "url": "/api/orders/save-dates",
+            "auth": "Bearer test-token",
+            "body": {
+              "orderNo": "SYN-K1",
+              "department": "knitting",
+              "fabricItems": [
+                {
+                  "itemId": "syn-k1_red_s/j_160",
+                  "itemData": {"OrderNo":"SYN-K1","Color":"Red","FabricConstruction":"S/J","GSM":160,"RequiredQtyKgs":500,"Buyer":"Buyer North","Allowance":5,"YarnReq":525,"AllocatedQty":250,"YarnBala":275,"GreyReq":520,"KnitProd":100,"KnitBala":420,"NetReceivedQtyKgs":0,"NetDeliveryQtyKgs":0,"DeliBal":500,"RFD":0,"Slowmoving":0,"FFStock":0},
+                  "planType": "Tentative",
+                  "startDate": "2026-10-05",
+                  "endDate": "2026-10-15",
+                  "limitation": "L-red",
+                  "remarks": "R-red",
+                  "floorStartDate": "",
+                  "floorEndDate": "",
+                  "floorPlanType": "",
+                  "yarnDate": "2026-10-01",
+                  "yarnOkDate": "",
+                  "matchingOptionDate": "",
+                  "unit": "",
+                  "processName": ""
+                },
+                {
+                  "itemId": "syn-k1_blue_s/j_180",
+                  "itemData": {"OrderNo":"SYN-K1","Color":"Blue","FabricConstruction":"S/J","GSM":180,"RequiredQtyKgs":300,"Buyer":"Buyer North","Allowance":5,"YarnReq":315,"AllocatedQty":150,"YarnBala":165,"GreyReq":320,"KnitProd":100,"KnitBala":220,"NetReceivedQtyKgs":0,"NetDeliveryQtyKgs":0,"DeliBal":300,"RFD":0,"Slowmoving":0,"FFStock":0},
+                  "planType": "Confirm",
+                  "startDate": "2026-10-06",
+                  "endDate": "2026-10-16",
+                  "limitation": "",
+                  "remarks": "",
+                  "floorStartDate": "",
+                  "floorEndDate": "",
+                  "floorPlanType": "",
+                  "yarnDate": "2026-10-01",
+                  "yarnOkDate": "",
+                  "matchingOptionDate": "",
+                  "unit": "",
+                  "processName": ""
+                },
+                {
+                  "itemId": "syn-k1_green_rib_200",
+                  "itemData": {"OrderNo":"SYN-K1","Color":"Green","FabricConstruction":"Rib","GSM":200,"RequiredQtyKgs":200,"Buyer":"Buyer North","Allowance":5,"YarnReq":210,"AllocatedQty":100,"YarnBala":110,"GreyReq":220,"KnitProd":100,"KnitBala":120,"NetReceivedQtyKgs":0,"NetDeliveryQtyKgs":0,"DeliBal":200,"RFD":0,"Slowmoving":0,"FFStock":0},
+                  "planType": "",
+                  "startDate": "",
+                  "endDate": "2026-10-09",
+                  "limitation": "",
+                  "remarks": "",
+                  "floorStartDate": "",
+                  "floorEndDate": "",
+                  "floorPlanType": "",
+                  "yarnDate": "",
+                  "yarnOkDate": "",
+                  "matchingOptionDate": "",
+                  "unit": "",
+                  "processName": ""
+                }
+              ],
+              "orderStatus": "On Process"
+            }
+          },
+          {"method":"GET","url":"/api/orders/SYN-K1?dept=knitting","auth":"Bearer test-token"}
+        ]
+      },
+      "changes": {"toast":"success: Planning schedule successfully saved for Order #SYN-K1!"}
     }
   ]
 }

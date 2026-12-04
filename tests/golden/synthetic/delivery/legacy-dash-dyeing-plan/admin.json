@@ -4,8 +4,8 @@
   "dept": "delivery",
   "role": "admin",
   "orderNo": "SYN-X1",
-  "rules": ["GATE-03","GATE-04","CHG-11","SAVE-11"],
-  "note": "A Dyeing start of '-' counts as missing: row 1's Start/End/Plan Type stay locked for Admin too. A Dyeing plan type of '-' counts as blank: row 2's Confirm is refused, and so is its save.",
+  "rules": ["GATE-03","GATE-04","SAVE-11","SEQ-05"],
+  "note": "A Dyeing start of '-' counts as missing: row 1's Start/End/Plan Type stay locked for Admin too. Floor Tentative blocks Lock Confirm; a Dyeing plan type of '-' stops the save.",
   "steps": [
     {
       "n": 1,
@@ -118,11 +118,11 @@
               "row": "0",
               "text": ["Red","S/J","160",null,null,"9",null,null,null,"",null,null,null,"16-Oct-2026","25-Oct-2026","Confirm","500","450","400","100","25","5","10"],
               "fields": {
-                "floorStartDate": {"value":"2026-10-23","disabled":false,"title":null},
-                "floorEndDate": {"value":"2026-11-01","disabled":false,"title":null,"min":"2026-10-23"},
+                "floorStartDate": {"value":"2026-10-23","disabled":false,"title":null,"min":"2026-10-16"},
+                "floorEndDate": {"value":"2026-11-01","disabled":false,"title":null,"min":"2026-10-25"},
                 "floorPlanType": {"value":"Tentative","disabled":false,"title":null},
-                "startDate": {"value":"","disabled":false,"title":null},
-                "endDate": {"value":"","disabled":false,"title":null},
+                "startDate": {"value":"","disabled":false,"title":null,"min":"2026-10-23"},
+                "endDate": {"value":"","disabled":false,"title":null,"min":"2026-11-01"},
                 "planType": {"value":"","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
                 "remarks": {"value":"","disabled":false,"title":null}
@@ -146,11 +146,11 @@
               "row": "2",
               "text": ["Black","S/J","160",null,null,"9",null,null,null,"10",null,null,null,"18-Oct-2026","27-Oct-2026","-","100","50","0","100","25","5","10"],
               "fields": {
-                "floorStartDate": {"value":"2026-10-25","disabled":false,"title":null},
-                "floorEndDate": {"value":"2026-11-03","disabled":false,"title":null,"min":"2026-10-25"},
+                "floorStartDate": {"value":"2026-10-25","disabled":false,"title":null,"min":"2026-10-18"},
+                "floorEndDate": {"value":"2026-11-03","disabled":false,"title":null,"min":"2026-10-27"},
                 "floorPlanType": {"value":"Tentative","disabled":false,"title":null},
-                "startDate": {"value":"2026-10-26","disabled":false,"title":null},
-                "endDate": {"value":"2026-11-05","disabled":false,"title":null,"min":"2026-10-26"},
+                "startDate": {"value":"2026-10-26","disabled":false,"title":null,"min":"2026-10-25"},
+                "endDate": {"value":"2026-11-05","disabled":false,"title":null,"min":"2026-11-03"},
                 "planType": {"value":"Tentative","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
                 "remarks": {"value":"","disabled":false,"title":null}
@@ -171,8 +171,10 @@
     {
       "n": 2,
       "step": {"do":"set","row":2,"field":"planType","value":"Confirm"},
-      "events": {"toasts":["error: Cannot confirm Delivery when Dyeing is Tentative or blank."]},
-      "changes": {"toast":"error: Cannot confirm Delivery when Dyeing is Tentative or blank.","table.rows[2].fields.planType.value":""}
+      "events": {
+        "toasts": ["error: Delivery Plan (Floor) Plan Type is Tentative. Cannot change Delivery Plan (Lock) Plan Type to Confirm."]
+      },
+      "changes": {"toast":"error: Delivery Plan (Floor) Plan Type is Tentative. Cannot change Delivery Plan (Lock) Plan Type to Confirm."}
     },
     {
       "n": 3,

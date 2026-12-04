@@ -188,8 +188,7 @@
     {
       "n": 6,
       "step": {"do":"set","row":0,"field":"yarnDate","value":""},
-      "events": {"toasts":["error: Without Yarn Date input, Knitting Plan Type cannot be 'Confirm'!"]},
-      "changes": {"toast":"error: Without Yarn Date input, Knitting Plan Type cannot be 'Confirm'!","table.rows[0].text[7]":"","table.rows[0].fields.yarnDate.value":"","table.rows[1].text[7]":"","table.rows[1].fields.yarnDate.value":"","table.rows[2].fields.yarnDate.value":"","table.rows[0].fields.startDate.min":"<removed>","table.rows[1].fields.startDate.min":"<removed>","table.rows[2].fields.startDate.min":"<removed>","table.rows[2].fields.endDate.min":"<removed>"}
+      "changes": {"table.rows[0].text[7]":"","table.rows[0].fields.yarnDate.value":"","table.rows[1].text[7]":"","table.rows[1].fields.yarnDate.value":"","table.rows[2].fields.yarnDate.value":"","table.rows[0].fields.startDate.min":"<removed>","table.rows[1].fields.startDate.min":"<removed>","table.rows[2].fields.startDate.min":"<removed>","table.rows[2].fields.endDate.min":"<removed>"}
     }
   ]
 }

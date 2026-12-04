@@ -21,9 +21,9 @@ describe('rule map', () => {
     expect(missing).toEqual([]);
   });
 
-  it('lists all 61 rules once', () => {
-    expect(RULES.length).toBe(61);
-    expect(new Set(RULES.map((r) => r.id)).size).toBe(61);
+  it('lists all 68 rules once', () => {
+    expect(RULES.length).toBe(68);
+    expect(new Set(RULES.map((r) => r.id)).size).toBe(68);
   });
 
   it('has a scenario for every rule in scope of the client harness', () => {

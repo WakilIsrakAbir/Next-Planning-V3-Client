@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { openPage, type PageDriver } from './driver';
-import { twoRows } from './fixtures';
+import { twoRows, twoRowsConfirmedUpstream } from './fixtures';
 import { API_BASE, TEST_TOKEN, fingerprintDept } from '../harness/mock-server';
 import { T } from '../golden/scenarios/texts';
 import { harnessState } from '../harness/state';
@@ -189,7 +189,7 @@ describe('another user changes the OTHER delivery group', () => {
   });
 
   it('Lock draft (rows), their Floor change, a read, then Save Lock: their Floor values stay', async () => {
-    page = await openPage({ fixture: twoRows(), dept: 'knitting', role: 'admin' });
+    page = await openPage({ fixture: twoRowsConfirmedUpstream(), dept: 'knitting', role: 'admin' });
     await page.set('deliveryLock', 1, 'remarks', 'mine');
     await page.wait(1000);
     await someoneElseSaves(page, 'delivery', (rows) => {
@@ -371,7 +371,7 @@ describe('items added or removed by an upload', () => {
 
 describe('Load latest of one group, then Save of the other', () => {
   it('they changed BOTH groups; Save Lock refused; Load latest Lock; then Save Floor is refused too (not absorbed)', async () => {
-    page = await openPage({ fixture: twoRows(), dept: 'delivery', role: 'planner' });
+    page = await openPage({ fixture: twoRowsConfirmedUpstream(), dept: 'delivery', role: 'planner' });
     await page.set('deliveryFloor', 1, 'floorEndDate', '2026-11-04');
     await page.set('deliveryLock', 1, 'remarks', 'l mine');
     await page.wait(1000);

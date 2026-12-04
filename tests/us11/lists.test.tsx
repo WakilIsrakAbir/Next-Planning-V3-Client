@@ -52,8 +52,8 @@ describe('Sidebar: Order Management delivery items', () => {
   it('Floor above Lock in the Delivery position; the old Delivery Plan item is gone', async () => {
     const links = await orderManagementLinks({ username: 'admin', role: 'Admin', permissions: {} });
     expect(links.map(([, href]) => href)).toEqual([
-      '/planning/yd',
       '/planning/knitting',
+      '/planning/yd',
       '/planning/dyeing',
       '/planning/finishing',
       '/planning/deliveryfloor',

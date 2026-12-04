@@ -46,7 +46,7 @@ export const finishingScenarios: Scenario[] = [
       { do: 'save' },
     ],
     expect: [
-      { step: 3, toast: T.startAfterEnd },
+      { step: 3, toast: T.endBeforeStartOnChange },
       { step: 3, field: [1, 'endDate'], value: '' },
       { step: 5, field: [1, 'planType'], value: 'Confirm', disabled: false },
       { step: 6, field: [3, 'unit'], value: 'Unit-X' },

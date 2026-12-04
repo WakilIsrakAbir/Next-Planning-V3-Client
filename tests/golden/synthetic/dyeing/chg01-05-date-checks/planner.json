@@ -5,7 +5,7 @@
   "role": "planner",
   "orderNo": "SYN-D1",
   "rules": ["CHG-01","CHG-02","CHG-03","CHG-04","CHG-05"],
-  "note": "Row 2 has a saved Dyeing plan but a blank Knitting plan: both an End change (step 9) and a Start change (step 10) are refused and cleared.",
+  "note": "Row 2 has a saved Dyeing plan but a blank Knitting plan: both an End change (step 9) and a Start change (step 10) are refused while keeping the existing saved value.",
   "steps": [
     {
       "n": 1,
@@ -127,7 +127,7 @@
                 },
                 "ldPlanDate": {"value":"","disabled":false,"title":null},
                 "actualLdDate": {"value":"","disabled":false,"title":null},
-                "startDate": {"value":"2026-10-16","disabled":false,"title":null},
+                "startDate": {"value":"2026-10-16","disabled":false,"title":null,"min":"2026-10-05"},
                 "endDate": {"value":"2026-10-25","disabled":false,"title":null,"min":"2026-10-16"},
                 "planType": {"value":"Tentative","disabled":false,"title":null},
                 "limitation": {"value":"DL-red","disabled":false,"title":null},
@@ -147,8 +147,8 @@
                 },
                 "ldPlanDate": {"value":"","disabled":false,"title":null},
                 "actualLdDate": {"value":"","disabled":false,"title":null},
-                "startDate": {"value":"","disabled":false,"title":null},
-                "endDate": {"value":"","disabled":false,"title":null},
+                "startDate": {"value":"","disabled":false,"title":null,"min":"2026-10-06"},
+                "endDate": {"value":"","disabled":false,"title":null,"min":"2026-10-16"},
                 "planType": {"value":"","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
                 "remarks": {"value":"","disabled":false,"title":null}
@@ -207,7 +207,7 @@
                 },
                 "ldPlanDate": {"value":"","disabled":false,"title":null},
                 "actualLdDate": {"value":"","disabled":false,"title":null},
-                "startDate": {"value":"2026-10-18","disabled":false,"title":null},
+                "startDate": {"value":"2026-10-18","disabled":false,"title":null,"min":"2026-10-07"},
                 "endDate": {"value":"","disabled":false,"title":null,"min":"2026-10-18"},
                 "planType": {"value":"","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
@@ -227,7 +227,7 @@
                 },
                 "ldPlanDate": {"value":"","disabled":false,"title":null},
                 "actualLdDate": {"value":"","disabled":false,"title":null},
-                "startDate": {"value":"2026-10-20","disabled":true,"title":"Only Admin can modify Confirmed plan","greyed":true},
+                "startDate": {"value":"2026-10-20","disabled":true,"title":"Only Admin can modify Confirmed plan","min":"2026-10-08","greyed":true},
                 "endDate": {"value":"2026-10-28","disabled":true,"title":"Only Admin can modify Confirmed plan","min":"2026-10-20","greyed":true},
                 "planType": {"value":"Confirm","disabled":true,"title":"Only Admin can modify Confirmed plan","greyed":true},
                 "limitation": {"value":"","disabled":false,"title":null},
@@ -280,13 +280,13 @@
     {
       "n": 4,
       "step": {"do":"set","row":1,"field":"endDate","value":"2026-10-12"},
-      "events": {"toasts":["error: Start Date cannot be greater than End Date!"]},
-      "changes": {"toast":"error: Start Date cannot be greater than End Date!"}
+      "events": {"toasts":["error: End Date cannot be earlier than Start Date!"]},
+      "changes": {"toast":"error: End Date cannot be earlier than Start Date!"}
     },
     {
       "n": 5,
       "step": {"do":"set","row":1,"field":"startDate","value":""},
-      "changes": {"toast":null,"table.rows[1].fields.startDate.value":"","table.rows[1].fields.endDate.min":"<removed>"}
+      "changes": {"toast":null,"table.rows[1].fields.startDate.value":"","table.rows[1].fields.endDate.min":"2026-10-16"}
     },
     {
       "n": 6,
@@ -309,13 +309,13 @@
       "n": 9,
       "step": {"do":"set","row":2,"field":"endDate","value":"2026-10-28"},
       "events": {"toasts":["error: Cannot set Dyeing plan because Knitting plan is blank!"]},
-      "changes": {"toast":"error: Cannot set Dyeing plan because Knitting plan is blank!","table.rows[2].text[10]":"","table.rows[2].fields.endDate.value":""}
+      "changes": {"toast":"error: Cannot set Dyeing plan because Knitting plan is blank!"}
     },
     {
       "n": 10,
       "step": {"do":"set","row":2,"field":"startDate","value":"2026-10-20"},
       "events": {"toasts":["error: Cannot set Dyeing plan because Knitting plan is blank!"]},
-      "changes": {"table.rows[2].fields.startDate.value":"","table.rows[2].fields.endDate.min":"<removed>"}
+      "changes": {}
     }
   ]
 }

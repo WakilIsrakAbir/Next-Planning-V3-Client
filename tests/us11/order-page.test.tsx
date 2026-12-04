@@ -180,16 +180,16 @@ describe('Delivery Floor and Lock routes', () => {
     expect(planDeptOf('deliverylock')).toBe('delivery');
     expect(planDeptOf('dyeing')).toBe('dyeing');
     const view = (route: string) => sectionsFor(route).map((s) => `${s.key}${s.isRoute ? '*' : ''}`);
-    expect(view('deliveryfloor')).toEqual(['deliveryFloor*', 'yd', 'knitting', 'dyeing', 'deliveryLock']);
-    expect(view('deliverylock')).toEqual(['deliveryLock*', 'yd', 'knitting', 'dyeing', 'deliveryFloor']);
-    expect(view('delivery')).toEqual(['deliveryFloor*', 'deliveryLock*', 'yd', 'knitting', 'dyeing']);
+    expect(view('deliveryfloor')).toEqual(['deliveryFloor*', 'knitting', 'yd', 'dyeing', 'deliveryLock']);
+    expect(view('deliverylock')).toEqual(['deliveryLock*', 'knitting', 'yd', 'dyeing', 'deliveryFloor']);
+    expect(view('delivery')).toEqual(['deliveryFloor*', 'deliveryLock*', 'knitting', 'yd', 'dyeing']);
     expect(sectionsFor('deliveryfloor').every((s) => !s.footerSavesDept)).toBe(true);
     expect(sectionsFor('delivery').filter((s) => s.footerSavesDept).map((s) => s.key)).toEqual(['deliveryFloor', 'deliveryLock']);
   });
 
   it('Floor route: Floor is the route section, Lock is Admin-edit; a planner saves Floor (department delivery)', async () => {
     page = await openPage({ fixture: twoRows(), dept: 'deliveryfloor', role: 'planner' });
-    expect(sectionKeys()).toEqual(['deliveryFloor', 'yd', 'knitting', 'dyeing', 'deliveryLock']);
+    expect(sectionKeys()).toEqual(['deliveryFloor', 'knitting', 'yd', 'dyeing', 'deliveryLock']);
     expect(routeKeys()).toEqual(['deliveryFloor']);
     expect(document.querySelector('h3')?.textContent).toContain('Delivery Plan (Floor)');
     expect(viewOnly(page, 'deliveryFloor')).toBe(false);
@@ -210,7 +210,7 @@ describe('Delivery Floor and Lock routes', () => {
 
   it('Lock route: the reverse; an Admin may edit the added section', async () => {
     page = await openPage({ fixture: twoRows(), dept: 'deliverylock', role: 'planner' });
-    expect(sectionKeys()).toEqual(['deliveryLock', 'yd', 'knitting', 'dyeing', 'deliveryFloor']);
+    expect(sectionKeys()).toEqual(['deliveryLock', 'knitting', 'yd', 'dyeing', 'deliveryFloor']);
     expect(routeKeys()).toEqual(['deliveryLock']);
     expect(viewOnly(page, 'deliveryLock')).toBe(false);
     expect(viewOnly(page, 'deliveryFloor')).toBe(true);
@@ -221,7 +221,7 @@ describe('Delivery Floor and Lock routes', () => {
 
   it('/planning/delivery keeps both route sections and the footer that saves Floor and Lock together', async () => {
     page = await openPage({ fixture: twoRows(), dept: 'delivery', role: 'planner' });
-    expect(sectionKeys()).toEqual(['deliveryFloor', 'deliveryLock', 'yd', 'knitting', 'dyeing']);
+    expect(sectionKeys()).toEqual(['deliveryFloor', 'deliveryLock', 'knitting', 'yd', 'dyeing']);
     expect(routeKeys()).toEqual(['deliveryFloor', 'deliveryLock']);
     expect(page.section('deliveryFloor').querySelector('[data-action="save"]')?.getAttribute('title')).toBe('Saves Delivery Floor and Lock together');
   });

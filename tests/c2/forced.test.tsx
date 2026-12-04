@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { openPage, type PageDriver } from './driver';
-import { twoRows } from './fixtures';
+import { twoRows, twoRowsConfirmedUpstream } from './fixtures';
 import { API_BASE, TEST_TOKEN, fingerprintDept } from '../harness/mock-server';
 import { T } from '../golden/scenarios/texts';
 import { harnessState } from '../harness/state';
@@ -302,7 +302,7 @@ describe('"Save mine anyway" is sent with the fresh read\'s base', () => {
   });
 
   it('n03: Lock draft, their Floor change: Save mine anyway on Lock keeps their Floor (from the fresh read)', async () => {
-    page = await openPage({ fixture: twoRows(), dept: 'delivery', role: 'planner' });
+    page = await openPage({ fixture: twoRowsConfirmedUpstream(), dept: 'delivery', role: 'planner' });
     await page.set('deliveryLock', 1, 'remarks', 'l mine');
     await page.wait(1000);
     const theirs = await someoneElseSaves(page, 'delivery', (rows) => {
@@ -488,7 +488,7 @@ describe('what a forced save leaves behind', () => {
     await page.wait(4000);
     const posts = page.savePlansRequests().length;
     await saveMine(page, 'deliveryFloor');
-    expect(page.toasts.at(-1)).toBe('error: Save failed: Dyeing Plan type selection is mandatory before inputting Delivery plan!');
+    expect(page.toasts.at(-1)).toBe('error: Save failed: Delivery Plan (Lock) Plan Type is Tentative. Delivery Plan (Floor) Plan Type cannot be Pending.');
     expect(page.savePlansRequests()).toHaveLength(posts);
     expect(alertIn(page, 'deliveryFloor')).not.toBeNull();
     expect(stored(page).delivery.map((r: Loose) => r.limitation)).toEqual(['', 'their green']);
@@ -579,7 +579,7 @@ describe('the `saved` logic around one Delivery group', () => {
   });
 
   it('S2: forced Save Lock while my Floor draft was made before their Floor change: Floor alert, a plain Save Floor refused', async () => {
-    page = await openPage({ fixture: twoRows(), dept: 'delivery', role: 'planner' });
+    page = await openPage({ fixture: twoRowsConfirmedUpstream(), dept: 'delivery', role: 'planner' });
     await page.set('deliveryFloor', 1, 'floorEndDate', '2026-11-04');
     await page.set('deliveryLock', 1, 'remarks', 'l mine');
     await page.wait(1000);

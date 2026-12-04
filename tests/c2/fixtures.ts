@@ -46,6 +46,16 @@ export function twoRows(): Fixture {
   return f;
 }
 
+/** `twoRows()` with Row 0 upstream (`knitting`, `yd`, `dyeing`) already Confirm so Delivery Floor can confirm under Rule 2.3.2. */
+export function twoRowsConfirmedUpstream(): Fixture {
+  const f = twoRows();
+  const plan: Loose = f.orderDates[0];
+  if (Array.isArray(plan.knitting)) plan.knitting.forEach((r: Loose) => { r.planType = 'Confirm'; });
+  if (Array.isArray(plan.yd)) plan.yd.forEach((r: Loose) => { r.planType = 'Confirm'; });
+  if (Array.isArray(plan.dyeing)) plan.dyeing.forEach((r: Loose) => { r.planType = 'Confirm'; });
+  return f;
+}
+
 /** The order is missing from these departments' latest files. */
 export function notInLatest(fixture: Fixture, depts: string[]): Fixture {
   const f = clone(fixture);

@@ -4,8 +4,8 @@
   "dept": "delivery",
   "role": "planner",
   "orderNo": "SYN-L4",
-  "rules": ["GATE-03","SAVE-11","SAVE-16","SAVE-17"],
-  "note": "With a blank Dyeing plan type only a saved Delivery plan keeps a row editable for a non-admin, and any ONE of Floor plan type, Floor start, plan type or start is enough (rows 0-3); row 4, without one, is locked. Rows 1-3 are cleared and saved: their saved plan is then empty, so they lock too.",
+  "rules": ["GATE-03","SAVE-05","SAVE-16","SAVE-17"],
+  "note": "With a blank Dyeing plan type only a saved Delivery plan keeps a row editable for a non-admin, and any ONE of Floor plan type, Floor start, plan type or start is enough (rows 0-3); row 4, without one, is locked. Rows 0-3 are cleared and saved: their saved plan is then empty, so they lock too.",
   "steps": [
     {
       "n": 1,
@@ -118,8 +118,8 @@
               "row": "0",
               "text": ["Green","S/J","160",null,null,"",null,null,null,"",null,null,null,"18-Oct-2026","27-Oct-2026","-","500","450","400","100","25","5","10"],
               "fields": {
-                "floorStartDate": {"value":"","disabled":false,"title":null},
-                "floorEndDate": {"value":"","disabled":false,"title":null},
+                "floorStartDate": {"value":"","disabled":false,"title":null,"min":"2026-10-18"},
+                "floorEndDate": {"value":"","disabled":false,"title":null,"min":"2026-10-27"},
                 "floorPlanType": {"value":"Tentative","disabled":false,"title":null},
                 "startDate": {"value":"","disabled":false,"title":null},
                 "endDate": {"value":"","disabled":false,"title":null},
@@ -132,10 +132,10 @@
               "row": "1",
               "text": ["Green","Rib","200",null,null,"",null,null,null,"",null,null,null,"18-Oct-2026","27-Oct-2026","-","300","250","200","100","25","5","10"],
               "fields": {
-                "floorStartDate": {"value":"2026-10-25","disabled":false,"title":null},
-                "floorEndDate": {"value":"","disabled":false,"title":null,"min":"2026-10-25"},
+                "floorStartDate": {"value":"2026-10-25","disabled":false,"title":null,"min":"2026-10-18"},
+                "floorEndDate": {"value":"","disabled":false,"title":null,"min":"2026-10-27"},
                 "floorPlanType": {"value":"","disabled":false,"title":null},
-                "startDate": {"value":"","disabled":false,"title":null},
+                "startDate": {"value":"","disabled":false,"title":null,"min":"2026-10-25"},
                 "endDate": {"value":"","disabled":false,"title":null},
                 "planType": {"value":"","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
@@ -146,8 +146,8 @@
               "row": "2",
               "text": ["Green","Pique","220",null,null,"",null,null,null,"",null,null,null,"18-Oct-2026","27-Oct-2026","-","200","150","100","100","25","5","10"],
               "fields": {
-                "floorStartDate": {"value":"","disabled":false,"title":null},
-                "floorEndDate": {"value":"","disabled":false,"title":null},
+                "floorStartDate": {"value":"","disabled":false,"title":null,"min":"2026-10-18"},
+                "floorEndDate": {"value":"","disabled":false,"title":null,"min":"2026-10-27"},
                 "floorPlanType": {"value":"","disabled":false,"title":null},
                 "startDate": {"value":"","disabled":false,"title":null},
                 "endDate": {"value":"","disabled":false,"title":null},
@@ -160,8 +160,8 @@
               "row": "3",
               "text": ["Green","Interlock","180",null,null,"",null,null,null,"",null,null,null,"18-Oct-2026","27-Oct-2026","-","150","100","50","100","25","5","10"],
               "fields": {
-                "floorStartDate": {"value":"","disabled":false,"title":null},
-                "floorEndDate": {"value":"","disabled":false,"title":null},
+                "floorStartDate": {"value":"","disabled":false,"title":null,"min":"2026-10-18"},
+                "floorEndDate": {"value":"","disabled":false,"title":null,"min":"2026-10-27"},
                 "floorPlanType": {"value":"","disabled":false,"title":null},
                 "startDate": {"value":"2026-10-26","disabled":false,"title":null},
                 "endDate": {"value":"","disabled":false,"title":null,"min":"2026-10-26"},
@@ -174,8 +174,8 @@
               "row": "4",
               "text": ["Green","Fleece","240",null,null,"",null,null,null,"",null,null,null,"18-Oct-2026","27-Oct-2026","-","100","50","0","100","25","5","10"],
               "fields": {
-                "floorStartDate": {"value":"","disabled":true,"title":"Dyeing Plan type selection is mandatory to input Delivery plan","greyed":true},
-                "floorEndDate": {"value":"","disabled":true,"title":"Dyeing Plan type selection is mandatory to input Delivery plan","greyed":true},
+                "floorStartDate": {"value":"","disabled":true,"title":"Dyeing Plan type selection is mandatory to input Delivery plan","min":"2026-10-18","greyed":true},
+                "floorEndDate": {"value":"","disabled":true,"title":"Dyeing Plan type selection is mandatory to input Delivery plan","min":"2026-10-27","greyed":true},
                 "floorPlanType": {"value":"","disabled":true,"title":"Dyeing Plan type selection is mandatory to input Delivery plan","greyed":true},
                 "startDate": {"value":"","disabled":true,"title":"Dyeing Plan type selection is mandatory to input Delivery plan","greyed":true},
                 "endDate": {"value":"","disabled":true,"title":"Dyeing Plan type selection is mandatory to input Delivery plan","greyed":true},
@@ -199,26 +199,34 @@
     {
       "n": 2,
       "step": {"do":"save"},
-      "events": {"toasts":["error: Save failed: Dyeing Plan type selection is mandatory before inputting Delivery plan!"]},
-      "changes": {"toast":"error: Save failed: Dyeing Plan type selection is mandatory before inputting Delivery plan!"}
+      "events": {"toasts":["error: Save failed: Plan Type selected without Start and End dates."]},
+      "changes": {"toast":"error: Save failed: Plan Type selected without Start and End dates."}
     },
     {
       "n": 3,
-      "step": {"do":"set","row":1,"field":"floorStartDate","value":""},
-      "changes": {"toast":null,"table.rows[1].fields.floorStartDate.value":"","table.rows[1].fields.floorEndDate.min":"<removed>"}
+      "step": {"do":"set","row":0,"field":"floorPlanType","value":""},
+      "events": {
+        "toasts": ["error: Delivery Plan (Lock) Plan Type is Tentative. Delivery Plan (Floor) Plan Type cannot be changed to Pending."]
+      },
+      "changes": {"toast":"error: Delivery Plan (Lock) Plan Type is Tentative. Delivery Plan (Floor) Plan Type cannot be changed to Pending.","table.rows[0].fields.floorPlanType.value":""}
     },
     {
       "n": 4,
+      "step": {"do":"set","row":1,"field":"floorStartDate","value":""},
+      "changes": {"toast":null,"table.rows[1].fields.floorStartDate.value":"","table.rows[1].fields.startDate.min":"<removed>"}
+    },
+    {
+      "n": 5,
       "step": {"do":"set","row":2,"field":"planType","value":""},
       "changes": {"table.rows[2].fields.planType.value":""}
     },
     {
-      "n": 5,
+      "n": 6,
       "step": {"do":"set","row":3,"field":"startDate","value":""},
       "changes": {"table.rows[3].fields.startDate.value":"","table.rows[3].fields.endDate.min":"<removed>"}
     },
     {
-      "n": 6,
+      "n": 7,
       "step": {"do":"save"},
       "events": {
         "toasts": ["success: Planning schedule successfully saved for Order #SYN-L4!"],
@@ -241,7 +249,7 @@
                   "remarks": "",
                   "floorStartDate": "",
                   "floorEndDate": "",
-                  "floorPlanType": "Tentative",
+                  "floorPlanType": "",
                   "yarnDate": "",
                   "yarnOkDate": "",
                   "matchingOptionDate": "",
@@ -323,7 +331,7 @@
           {"method":"GET","url":"/api/orders/SYN-L4?dept=delivery","auth":"Bearer test-token"}
         ]
       },
-      "changes": {"toast":"success: Planning schedule successfully saved for Order #SYN-L4!","table.rows[1].fields.floorStartDate.disabled":true,"table.rows[1].fields.floorStartDate.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[1].fields.floorStartDate.greyed":true,"table.rows[1].fields.floorEndDate.disabled":true,"table.rows[1].fields.floorEndDate.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[1].fields.floorEndDate.greyed":true,"table.rows[1].fields.floorPlanType.disabled":true,"table.rows[1].fields.floorPlanType.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[1].fields.floorPlanType.greyed":true,"table.rows[1].fields.startDate.disabled":true,"table.rows[1].fields.startDate.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[1].fields.startDate.greyed":true,"table.rows[1].fields.endDate.disabled":true,"table.rows[1].fields.endDate.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[1].fields.endDate.greyed":true,"table.rows[1].fields.planType.disabled":true,"table.rows[1].fields.planType.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[1].fields.planType.greyed":true,"table.rows[2].fields.floorStartDate.disabled":true,"table.rows[2].fields.floorStartDate.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[2].fields.floorStartDate.greyed":true,"table.rows[2].fields.floorEndDate.disabled":true,"table.rows[2].fields.floorEndDate.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[2].fields.floorEndDate.greyed":true,"table.rows[2].fields.floorPlanType.disabled":true,"table.rows[2].fields.floorPlanType.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[2].fields.floorPlanType.greyed":true,"table.rows[2].fields.startDate.disabled":true,"table.rows[2].fields.startDate.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[2].fields.startDate.greyed":true,"table.rows[2].fields.endDate.disabled":true,"table.rows[2].fields.endDate.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[2].fields.endDate.greyed":true,"table.rows[2].fields.planType.disabled":true,"table.rows[2].fields.planType.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[2].fields.planType.greyed":true,"table.rows[3].fields.floorStartDate.disabled":true,"table.rows[3].fields.floorStartDate.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[3].fields.floorStartDate.greyed":true,"table.rows[3].fields.floorEndDate.disabled":true,"table.rows[3].fields.floorEndDate.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[3].fields.floorEndDate.greyed":true,"table.rows[3].fields.floorPlanType.disabled":true,"table.rows[3].fields.floorPlanType.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[3].fields.floorPlanType.greyed":true,"table.rows[3].fields.startDate.disabled":true,"table.rows[3].fields.startDate.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[3].fields.startDate.greyed":true,"table.rows[3].fields.endDate.disabled":true,"table.rows[3].fields.endDate.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[3].fields.endDate.greyed":true,"table.rows[3].fields.planType.disabled":true,"table.rows[3].fields.planType.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[3].fields.planType.greyed":true}
+      "changes": {"toast":"success: Planning schedule successfully saved for Order #SYN-L4!","table.rows[0].fields.floorStartDate.disabled":true,"table.rows[0].fields.floorStartDate.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[0].fields.floorStartDate.greyed":true,"table.rows[0].fields.floorEndDate.disabled":true,"table.rows[0].fields.floorEndDate.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[0].fields.floorEndDate.greyed":true,"table.rows[0].fields.floorPlanType.disabled":true,"table.rows[0].fields.floorPlanType.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[0].fields.floorPlanType.greyed":true,"table.rows[0].fields.startDate.disabled":true,"table.rows[0].fields.startDate.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[0].fields.startDate.greyed":true,"table.rows[0].fields.endDate.disabled":true,"table.rows[0].fields.endDate.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[0].fields.endDate.greyed":true,"table.rows[0].fields.planType.disabled":true,"table.rows[0].fields.planType.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[0].fields.planType.greyed":true,"table.rows[1].fields.floorStartDate.disabled":true,"table.rows[1].fields.floorStartDate.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[1].fields.floorStartDate.greyed":true,"table.rows[1].fields.floorEndDate.disabled":true,"table.rows[1].fields.floorEndDate.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[1].fields.floorEndDate.greyed":true,"table.rows[1].fields.floorPlanType.disabled":true,"table.rows[1].fields.floorPlanType.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[1].fields.floorPlanType.greyed":true,"table.rows[1].fields.startDate.disabled":true,"table.rows[1].fields.startDate.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[1].fields.startDate.greyed":true,"table.rows[1].fields.endDate.disabled":true,"table.rows[1].fields.endDate.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[1].fields.endDate.greyed":true,"table.rows[1].fields.planType.disabled":true,"table.rows[1].fields.planType.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[1].fields.planType.greyed":true,"table.rows[2].fields.floorStartDate.disabled":true,"table.rows[2].fields.floorStartDate.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[2].fields.floorStartDate.greyed":true,"table.rows[2].fields.floorEndDate.disabled":true,"table.rows[2].fields.floorEndDate.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[2].fields.floorEndDate.greyed":true,"table.rows[2].fields.floorPlanType.disabled":true,"table.rows[2].fields.floorPlanType.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[2].fields.floorPlanType.greyed":true,"table.rows[2].fields.startDate.disabled":true,"table.rows[2].fields.startDate.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[2].fields.startDate.greyed":true,"table.rows[2].fields.endDate.disabled":true,"table.rows[2].fields.endDate.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[2].fields.endDate.greyed":true,"table.rows[2].fields.planType.disabled":true,"table.rows[2].fields.planType.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[2].fields.planType.greyed":true,"table.rows[3].fields.floorStartDate.disabled":true,"table.rows[3].fields.floorStartDate.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[3].fields.floorStartDate.greyed":true,"table.rows[3].fields.floorEndDate.disabled":true,"table.rows[3].fields.floorEndDate.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[3].fields.floorEndDate.greyed":true,"table.rows[3].fields.floorPlanType.disabled":true,"table.rows[3].fields.floorPlanType.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[3].fields.floorPlanType.greyed":true,"table.rows[3].fields.startDate.disabled":true,"table.rows[3].fields.startDate.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[3].fields.startDate.greyed":true,"table.rows[3].fields.endDate.disabled":true,"table.rows[3].fields.endDate.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[3].fields.endDate.greyed":true,"table.rows[3].fields.planType.disabled":true,"table.rows[3].fields.planType.title":"Dyeing Plan type selection is mandatory to input Delivery plan","table.rows[3].fields.planType.greyed":true}
     }
   ]
 }

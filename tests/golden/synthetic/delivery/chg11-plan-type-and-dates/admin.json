@@ -4,7 +4,7 @@
   "dept": "delivery",
   "role": "admin",
   "orderNo": "SYN-L1",
-  "rules": ["CHG-11","CHG-01","CHG-02","CHG-06","AUTO-05","AUTO-06","GATE-05"],
+  "rules": ["CHG-11","CHG-01","CHG-02","AUTO-05","AUTO-06","GATE-05","SEQ-05"],
   "steps": [
     {
       "n": 1,
@@ -117,11 +117,11 @@
               "row": "0",
               "text": ["Red","S/J","160",null,null,"9",null,null,null,"10",null,null,null,"16-Oct-2026","25-Oct-2026","Confirm","500","450","400","100","25","5","10"],
               "fields": {
-                "floorStartDate": {"value":"2026-10-23","disabled":false,"title":null},
-                "floorEndDate": {"value":"2026-11-01","disabled":false,"title":null,"min":"2026-10-23"},
+                "floorStartDate": {"value":"2026-10-23","disabled":false,"title":null,"min":"2026-10-16"},
+                "floorEndDate": {"value":"2026-11-01","disabled":false,"title":null,"min":"2026-10-25"},
                 "floorPlanType": {"value":"Tentative","disabled":false,"title":null},
-                "startDate": {"value":"2026-10-26","disabled":false,"title":null},
-                "endDate": {"value":"2026-11-05","disabled":false,"title":null,"min":"2026-10-26"},
+                "startDate": {"value":"2026-10-26","disabled":false,"title":null,"min":"2026-10-23"},
+                "endDate": {"value":"2026-11-05","disabled":false,"title":null,"min":"2026-11-01"},
                 "planType": {"value":"Tentative","disabled":false,"title":null},
                 "limitation": {"value":"DLV-red","disabled":false,"title":null},
                 "remarks": {"value":"","disabled":false,"title":null}
@@ -131,11 +131,11 @@
               "row": "1",
               "text": ["Blue","S/J","180",null,null,"9",null,null,null,"",null,null,null,"17-Oct-2026","26-Oct-2026","Tentative","300","250","200","100","25","5","10"],
               "fields": {
-                "floorStartDate": {"value":"2026-10-24","disabled":false,"title":null},
-                "floorEndDate": {"value":"2026-11-02","disabled":false,"title":null,"min":"2026-10-24"},
+                "floorStartDate": {"value":"2026-10-24","disabled":false,"title":null,"min":"2026-10-17"},
+                "floorEndDate": {"value":"2026-11-02","disabled":false,"title":null,"min":"2026-10-26"},
                 "floorPlanType": {"value":"Tentative","disabled":false,"title":null},
-                "startDate": {"value":"","disabled":false,"title":null},
-                "endDate": {"value":"","disabled":false,"title":null},
+                "startDate": {"value":"","disabled":false,"title":null,"min":"2026-10-24"},
+                "endDate": {"value":"","disabled":false,"title":null,"min":"2026-11-02"},
                 "planType": {"value":"","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
                 "remarks": {"value":"","disabled":false,"title":null}
@@ -145,7 +145,7 @@
               "row": "2",
               "text": ["Green","Rib","200",null,null,"",null,null,null,"",null,null,null,"18-Oct-2026","—","-","200","150","100","100","25","5","10"],
               "fields": {
-                "floorStartDate": {"value":"","disabled":false,"title":null},
+                "floorStartDate": {"value":"","disabled":false,"title":null,"min":"2026-10-18"},
                 "floorEndDate": {"value":"","disabled":false,"title":null},
                 "floorPlanType": {"value":"","disabled":false,"title":null},
                 "startDate": {"value":"","disabled":false,"title":null},
@@ -175,7 +175,7 @@
               "fields": {
                 "floorStartDate": {"value":"","disabled":false,"title":null},
                 "floorEndDate": {"value":"","disabled":false,"title":null},
-                "floorPlanType": {"value":"Tentative","disabled":false,"title":null},
+                "floorPlanType": {"value":"","disabled":false,"title":null},
                 "startDate": {"value":"","disabled":true,"title":"Dyeing plan is missing for this item","greyed":true},
                 "endDate": {"value":"","disabled":true,"title":"Dyeing plan is missing for this item","greyed":true},
                 "planType": {"value":"","disabled":true,"title":"Dyeing plan is missing for this item","greyed":true},
@@ -187,11 +187,11 @@
               "row": "5",
               "text": ["Navy","S/J","160",null,null,"9",null,null,null,"10",null,null,null,"20-Oct-2026","29-Oct-2026","Confirm","120","70","20","100","25","5","10"],
               "fields": {
-                "floorStartDate": {"value":"2026-10-27","disabled":false,"title":null},
-                "floorEndDate": {"value":"2026-11-05","disabled":false,"title":null,"min":"2026-10-27"},
-                "floorPlanType": {"value":"Tentative","disabled":false,"title":null},
-                "startDate": {"value":"2026-10-27","disabled":false,"title":null},
-                "endDate": {"value":"2026-11-06","disabled":false,"title":null,"min":"2026-10-27"},
+                "floorStartDate": {"value":"2026-10-27","disabled":false,"title":null,"min":"2026-10-20"},
+                "floorEndDate": {"value":"2026-11-05","disabled":false,"title":null,"min":"2026-10-29"},
+                "floorPlanType": {"value":"Confirm","disabled":false,"title":null},
+                "startDate": {"value":"2026-10-27","disabled":false,"title":null,"min":"2026-10-27"},
+                "endDate": {"value":"2026-11-06","disabled":false,"title":null,"min":"2026-11-05"},
                 "planType": {"value":"Confirm","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
                 "remarks": {"value":"","disabled":false,"title":null}
@@ -201,11 +201,11 @@
               "row": "6",
               "text": ["Red","Rib","200",null,null,"9",null,null,null,"",null,null,null,"16-Oct-2026","25-Oct-2026","Confirm","110","60","10","100","25","5","10"],
               "fields": {
-                "floorStartDate": {"value":"2026-10-23","disabled":false,"title":null},
-                "floorEndDate": {"value":"2026-11-01","disabled":false,"title":null,"min":"2026-10-23"},
+                "floorStartDate": {"value":"2026-10-23","disabled":false,"title":null,"min":"2026-10-16"},
+                "floorEndDate": {"value":"2026-11-01","disabled":false,"title":null,"min":"2026-10-25"},
                 "floorPlanType": {"value":"Tentative","disabled":false,"title":null},
-                "startDate": {"value":"","disabled":false,"title":null},
-                "endDate": {"value":"","disabled":false,"title":null},
+                "startDate": {"value":"","disabled":false,"title":null,"min":"2026-10-23"},
+                "endDate": {"value":"","disabled":false,"title":null,"min":"2026-11-01"},
                 "planType": {"value":"","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
                 "remarks": {"value":"","disabled":false,"title":null}
@@ -215,11 +215,11 @@
               "row": "7",
               "text": ["Red","Pique","220",null,null,"9",null,null,null,"",null,null,null,"16-Oct-2026","25-Oct-2026","Confirm","100","50","0","100","25","5","10"],
               "fields": {
-                "floorStartDate": {"value":"2026-10-23","disabled":false,"title":null},
-                "floorEndDate": {"value":"2026-11-01","disabled":false,"title":null,"min":"2026-10-23"},
+                "floorStartDate": {"value":"2026-10-23","disabled":false,"title":null,"min":"2026-10-16"},
+                "floorEndDate": {"value":"2026-11-01","disabled":false,"title":null,"min":"2026-10-25"},
                 "floorPlanType": {"value":"Tentative","disabled":false,"title":null},
-                "startDate": {"value":"","disabled":false,"title":null},
-                "endDate": {"value":"","disabled":false,"title":null},
+                "startDate": {"value":"","disabled":false,"title":null,"min":"2026-10-23"},
+                "endDate": {"value":"","disabled":false,"title":null,"min":"2026-11-01"},
                 "planType": {"value":"","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
                 "remarks": {"value":"","disabled":false,"title":null}
@@ -240,13 +240,13 @@
     {
       "n": 2,
       "step": {"do":"set","row":1,"field":"startDate","value":"2026-10-27"},
-      "changes": {"table.rows[1].fields.startDate.value":"2026-10-27","table.rows[1].fields.endDate.min":"2026-10-27"}
+      "changes": {"table.rows[1].fields.startDate.value":"2026-10-27"}
     },
     {
       "n": 3,
       "step": {"do":"set","row":1,"field":"endDate","value":"2026-10-26"},
-      "events": {"toasts":["error: Start Date cannot be greater than End Date!"]},
-      "changes": {"toast":"error: Start Date cannot be greater than End Date!"}
+      "events": {"toasts":["error: End Date cannot be earlier than Start Date!"]},
+      "changes": {"toast":"error: End Date cannot be earlier than Start Date!"}
     },
     {
       "n": 4,
@@ -256,8 +256,10 @@
     {
       "n": 5,
       "step": {"do":"set","row":1,"field":"planType","value":"Confirm"},
-      "events": {"toasts":["error: Cannot confirm Delivery when Dyeing is Tentative or blank."]},
-      "changes": {"toast":"error: Cannot confirm Delivery when Dyeing is Tentative or blank."}
+      "events": {
+        "toasts": ["error: Delivery Plan (Floor) Plan Type is Tentative. Cannot change Delivery Plan (Lock) Plan Type to Confirm."]
+      },
+      "changes": {"toast":"error: Delivery Plan (Floor) Plan Type is Tentative. Cannot change Delivery Plan (Lock) Plan Type to Confirm."}
     },
     {
       "n": 6,
@@ -268,19 +270,21 @@
       "n": 7,
       "step": {"do":"set","row":1,"field":"startDate","value":"2026-11-06"},
       "events": {"toasts":["error: Start Date cannot be greater than End Date!"]},
-      "changes": {"toast":"error: Start Date cannot be greater than End Date!","table.rows[1].text[9]":"","table.rows[1].fields.startDate.value":"","table.rows[1].fields.endDate.min":"<removed>"}
+      "changes": {"toast":"error: Start Date cannot be greater than End Date!"}
     },
     {
       "n": 8,
       "step": {"do":"set","row":1,"field":"endDate","value":"2026-10-20"},
-      "events": {"toasts":["error: Start and End dates are required to set Plan Type."]},
-      "changes": {"toast":"error: Start and End dates are required to set Plan Type.","table.rows[1].fields.endDate.value":"2026-10-20","table.rows[1].fields.planType.value":""}
+      "events": {"toasts":["error: End Date cannot be earlier than Start Date!"]},
+      "changes": {"toast":"error: End Date cannot be earlier than Start Date!"}
     },
     {
       "n": 9,
       "step": {"do":"set","row":0,"field":"planType","value":"Confirm"},
-      "events": {"toasts":["error: Start and End dates are required to set Plan Type."]},
-      "changes": {"table.rows[0].fields.planType.value":"Confirm"}
+      "events": {
+        "toasts": ["error: Delivery Plan (Floor) Plan Type is Tentative. Cannot change Delivery Plan (Lock) Plan Type to Confirm."]
+      },
+      "changes": {"toast":"error: Delivery Plan (Floor) Plan Type is Tentative. Cannot change Delivery Plan (Lock) Plan Type to Confirm."}
     }
   ]
 }

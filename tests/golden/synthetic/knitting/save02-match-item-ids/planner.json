@@ -4,8 +4,8 @@
   "dept": "knitting",
   "role": "planner",
   "orderNo": "SYN-K2",
-  "rules": ["SAVE-02","MATCH-01","MATCH-02","MATCH-04","SAVE-01","AUTO-02"],
-  "note": "Row 1 has the same itemId as a saved Confirm Dyeing row (the only way SAVE-02 fires). Row 3's saved Confirm was found through a fallback id, so SAVE-01 does not protect it; the save writes the rows under their new ids.",
+  "rules": ["SAVE-02","MATCH-01","MATCH-02","MATCH-04","AUTO-02","SEQ-06"],
+  "note": "Row 1 Red has a Confirm Dyeing row (Rule 2.4.2). Row 3's saved Confirm was found through a fallback id, so SAVE-01 does not protect it; the save writes the rows under their new ids.",
   "steps": [
     {
       "n": 1,
@@ -216,110 +216,8 @@
     {
       "n": 6,
       "step": {"do":"save"},
-      "events": {
-        "toasts": ["success: Planning schedule successfully saved for Order #SYN-K2!"],
-        "requests": [
-          {
-            "method": "POST",
-            "url": "/api/orders/save-dates",
-            "auth": "Bearer test-token",
-            "body": {
-              "orderNo": "SYN-K2",
-              "department": "knitting",
-              "fabricItems": [
-                {
-                  "itemId": "syn-k2_navy_pique_",
-                  "itemData": {"OrderNo":"SYN-K2","Color":"Navy","FabricConstruction":"Pique","GSM":"","RequiredQtyKgs":120,"Buyer":"Buyer North","Allowance":5,"YarnReq":126,"AllocatedQty":60,"YarnBala":66,"GreyReq":140,"KnitProd":100,"KnitBala":40,"NetReceivedQtyKgs":0,"NetDeliveryQtyKgs":0,"DeliBal":120,"RFD":0,"Slowmoving":0,"FFStock":0},
-                  "planType": "Tentative",
-                  "startDate": "2026-10-09",
-                  "endDate": "2026-10-19",
-                  "limitation": "",
-                  "remarks": "",
-                  "floorStartDate": "",
-                  "floorEndDate": "",
-                  "floorPlanType": "",
-                  "yarnDate": "2026-10-01",
-                  "yarnOkDate": "",
-                  "matchingOptionDate": "",
-                  "unit": "",
-                  "processName": ""
-                },
-                {
-                  "itemId": "k2-red-own",
-                  "itemData": {"OrderNo":"SYN-K2","Color":"Red","FabricConstruction":"S/J","GSM":160,"RequiredQtyKgs":500,"Buyer":"Buyer North","Allowance":5,"YarnReq":525,"AllocatedQty":250,"YarnBala":275,"GreyReq":520,"KnitProd":100,"KnitBala":420,"NetReceivedQtyKgs":0,"NetDeliveryQtyKgs":0,"DeliBal":500,"RFD":0,"Slowmoving":0,"FFStock":0},
-                  "planType": "Tentative",
-                  "startDate": "2026-10-05",
-                  "endDate": "2026-10-15",
-                  "limitation": "",
-                  "remarks": "",
-                  "floorStartDate": "",
-                  "floorEndDate": "",
-                  "floorPlanType": "",
-                  "yarnDate": "2026-10-01",
-                  "yarnOkDate": "",
-                  "matchingOptionDate": "",
-                  "unit": "",
-                  "processName": ""
-                },
-                {
-                  "itemId": "k2-blue-own",
-                  "itemData": {"OrderNo":"SYN-K2","Color":"Blue","FabricConstruction":"S/J","GSM":180,"RequiredQtyKgs":300,"Buyer":"Buyer North","Allowance":5,"YarnReq":315,"AllocatedQty":150,"YarnBala":165,"GreyReq":320,"KnitProd":100,"KnitBala":220,"NetReceivedQtyKgs":0,"NetDeliveryQtyKgs":0,"DeliBal":300,"RFD":0,"Slowmoving":0,"FFStock":0},
-                  "planType": "Tentative",
-                  "startDate": "2026-10-06",
-                  "endDate": "2026-10-16",
-                  "limitation": "",
-                  "remarks": "",
-                  "floorStartDate": "",
-                  "floorEndDate": "",
-                  "floorPlanType": "",
-                  "yarnDate": "2026-10-01",
-                  "yarnOkDate": "",
-                  "matchingOptionDate": "",
-                  "unit": "",
-                  "processName": ""
-                },
-                {
-                  "itemId": "syn-k2_green_rib_200",
-                  "itemData": {"OrderNo":"SYN-K2","Color":"Green","FabricConstruction":"Rib","GSM":200,"RequiredQtyKgs":200,"Buyer":"Buyer North","Allowance":5,"YarnReq":210,"AllocatedQty":100,"YarnBala":110,"GreyReq":220,"KnitProd":100,"KnitBala":120,"NetReceivedQtyKgs":0,"NetDeliveryQtyKgs":0,"DeliBal":200,"RFD":0,"Slowmoving":0,"FFStock":0},
-                  "planType": "",
-                  "startDate": "2026-10-07",
-                  "endDate": "2026-10-17",
-                  "limitation": "",
-                  "remarks": "",
-                  "floorStartDate": "",
-                  "floorEndDate": "",
-                  "floorPlanType": "",
-                  "yarnDate": "",
-                  "yarnOkDate": "",
-                  "matchingOptionDate": "",
-                  "unit": "",
-                  "processName": ""
-                },
-                {
-                  "itemId": "syn-k2_white_rib_200",
-                  "itemData": {"OrderNo":"SYN-K2","Color":"White","FabricConstruction":"Rib","GSM":200,"RequiredQtyKgs":150,"Buyer":"Buyer North","Allowance":5,"YarnReq":158,"AllocatedQty":75,"YarnBala":83,"GreyReq":170,"KnitProd":100,"KnitBala":70,"NetReceivedQtyKgs":0,"NetDeliveryQtyKgs":0,"DeliBal":150,"RFD":0,"Slowmoving":0,"FFStock":0},
-                  "planType": "Tentative",
-                  "startDate": "2026-10-08",
-                  "endDate": "2026-10-18",
-                  "limitation": "",
-                  "remarks": "",
-                  "floorStartDate": "",
-                  "floorEndDate": "",
-                  "floorPlanType": "",
-                  "yarnDate": "2026-10-01",
-                  "yarnOkDate": "",
-                  "matchingOptionDate": "",
-                  "unit": "",
-                  "processName": ""
-                }
-              ],
-              "orderStatus": "On Process"
-            }
-          },
-          {"method":"GET","url":"/api/orders/SYN-K2?dept=knitting","auth":"Bearer test-token"}
-        ]
-      },
-      "changes": {"toast":"success: Planning schedule successfully saved for Order #SYN-K2!"}
+      "events": {"toasts":["error: Save failed: Dyeing Plan Plan Type is Confirm. Knitting Plan Plan Type cannot be Tentative."]},
+      "changes": {"toast":"error: Save failed: Dyeing Plan Plan Type is Confirm. Knitting Plan Plan Type cannot be Tentative."}
     }
   ]
 }

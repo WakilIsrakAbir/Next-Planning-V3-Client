@@ -5,7 +5,7 @@
   "role": "planner",
   "orderNo": "SYN-Y1",
   "rules": ["AUTO-04","AUTO-05","CHG-06","CAS-01","CHG-02"],
-  "note": "Start/End changes rewrite the Floor dates (-4 days), also over Floor dates typed by hand; a failed row-0 End is cleared without touching the Floor End; clearing a Start clears the Floor Start, on its own row (step 7) and copied down from row 0 (step 8).",
+  "note": "Start/End changes rewrite the Floor dates (-4 days), also over Floor dates typed by hand; a failed row-0 End keeps row 0 End without touching the Floor End; clearing a Start clears the Floor Start, on its own row (step 7) and copied down from row 0 (step 8).",
   "steps": [
     {
       "n": 1,
@@ -118,8 +118,8 @@
               "row": "0",
               "text": ["Solid","YDB-001","05-Sep-2026",null,null,null,null,null,null,null,null,null,null,"03-Oct-2026","12-Oct-2026","05-Oct-2026","15-Oct-2026",null,null,"120","40","80","30","90"],
               "fields": {
-                "startDate": {"value":"2026-10-10","disabled":false,"title":null},
-                "endDate": {"value":"2026-10-20","disabled":false,"title":null,"min":"2026-10-10"},
+                "startDate": {"value":"2026-10-10","disabled":false,"title":null,"min":"2026-10-05"},
+                "endDate": {"value":"2026-10-20","disabled":false,"title":null,"min":"2026-10-15"},
                 "planType": {"value":"Tentative","disabled":false,"title":null},
                 "limitation": {"value":"YDL","disabled":false,"title":null},
                 "remarks": {"value":"YDR","disabled":false,"title":null},
@@ -136,8 +136,8 @@
               "row": "1",
               "text": ["Stripe","YDB-002","05-Sep-2026",null,null,null,null,null,null,null,null,null,null,"03-Oct-2026","12-Oct-2026","05-Oct-2026","15-Oct-2026",null,null,"120","40","80","30","90"],
               "fields": {
-                "startDate": {"value":"2026-10-12","disabled":false,"title":null},
-                "endDate": {"value":"2026-10-22","disabled":false,"title":null,"min":"2026-10-12"},
+                "startDate": {"value":"2026-10-12","disabled":false,"title":null,"min":"2026-10-05"},
+                "endDate": {"value":"2026-10-22","disabled":false,"title":null,"min":"2026-10-15"},
                 "planType": {"value":"Confirm","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
                 "remarks": {"value":"","disabled":false,"title":null},
@@ -154,8 +154,8 @@
               "row": "2",
               "text": ["Solid","YDB-003","05-Sep-2026",null,null,null,null,null,null,null,null,null,null,"03-Oct-2026","12-Oct-2026","05-Oct-2026","15-Oct-2026",null,null,"120","40","80","30","90"],
               "fields": {
-                "startDate": {"value":"","disabled":false,"title":null},
-                "endDate": {"value":"","disabled":false,"title":null},
+                "startDate": {"value":"","disabled":false,"title":null,"min":"2026-10-05"},
+                "endDate": {"value":"","disabled":false,"title":null,"min":"2026-10-15"},
                 "planType": {"value":"","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
                 "remarks": {"value":"","disabled":false,"title":null},
@@ -172,8 +172,8 @@
               "row": "3",
               "text": ["Solid","YDB-004","05-Sep-2026",null,null,null,null,null,null,null,null,null,null,"03-Oct-2026","12-Oct-2026","05-Oct-2026","15-Oct-2026",null,null,"120","40","80","30","90"],
               "fields": {
-                "startDate": {"value":"2026-10-14","disabled":false,"title":null},
-                "endDate": {"value":"2026-10-24","disabled":false,"title":null,"min":"2026-10-14"},
+                "startDate": {"value":"2026-10-14","disabled":false,"title":null,"min":"2026-10-05"},
+                "endDate": {"value":"2026-10-24","disabled":false,"title":null,"min":"2026-10-15"},
                 "planType": {"value":"Tentative","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
                 "remarks": {"value":"","disabled":false,"title":null},
@@ -201,7 +201,7 @@
     {
       "n": 2,
       "step": {"do":"set","row":1,"field":"startDate","value":"2026-10-14"},
-      "changes": {"table.rows[1].fields.startDate.value":"2026-10-14","table.rows[1].fields.endDate.min":"2026-10-14","table.rows[1].fields.floorStartDate.value":"2026-10-10","table.rows[1].fields.floorEndDate.min":"2026-10-10"}
+      "changes": {"table.rows[1].fields.startDate.value":"2026-10-14","table.rows[1].fields.floorStartDate.value":"2026-10-10","table.rows[1].fields.floorEndDate.min":"2026-10-10"}
     },
     {
       "n": 3,
@@ -212,13 +212,13 @@
     {
       "n": 4,
       "step": {"do":"set","row":0,"field":"startDate","value":"2026-10-11"},
-      "changes": {"toast":null,"table.rows[0].fields.startDate.value":"2026-10-11","table.rows[0].fields.endDate.min":"2026-10-11","table.rows[0].fields.floorStartDate.value":"2026-10-07","table.rows[0].fields.floorEndDate.min":"2026-10-07","table.rows[1].fields.startDate.value":"2026-10-11","table.rows[1].fields.endDate.min":"2026-10-11","table.rows[1].fields.floorStartDate.value":"2026-10-07","table.rows[1].fields.floorEndDate.min":"2026-10-07","table.rows[2].fields.startDate.value":"2026-10-11","table.rows[2].fields.endDate.min":"2026-10-11","table.rows[2].fields.floorStartDate.value":"2026-10-07","table.rows[2].fields.floorEndDate.min":"2026-10-07","table.rows[3].fields.startDate.value":"2026-10-11","table.rows[3].fields.endDate.min":"2026-10-11","table.rows[3].fields.floorStartDate.value":"2026-10-07","table.rows[3].fields.floorEndDate.min":"2026-10-07"}
+      "changes": {"toast":null,"table.rows[0].fields.startDate.value":"2026-10-11","table.rows[0].fields.floorStartDate.value":"2026-10-07","table.rows[0].fields.floorEndDate.min":"2026-10-07","table.rows[1].fields.startDate.value":"2026-10-11","table.rows[1].fields.floorStartDate.value":"2026-10-07","table.rows[1].fields.floorEndDate.min":"2026-10-07","table.rows[2].fields.startDate.value":"2026-10-11","table.rows[2].fields.floorStartDate.value":"2026-10-07","table.rows[2].fields.floorEndDate.min":"2026-10-07","table.rows[3].fields.startDate.value":"2026-10-11","table.rows[3].fields.floorStartDate.value":"2026-10-07","table.rows[3].fields.floorEndDate.min":"2026-10-07"}
     },
     {
       "n": 5,
       "step": {"do":"set","row":0,"field":"endDate","value":"2026-10-09"},
-      "events": {"toasts":["error: Start Date cannot be greater than End Date!"]},
-      "changes": {"toast":"error: Start Date cannot be greater than End Date!","table.rows[0].fields.endDate.value":""}
+      "events": {"toasts":["error: End Date cannot be earlier than Start Date!"]},
+      "changes": {"toast":"error: End Date cannot be earlier than Start Date!"}
     },
     {
       "n": 6,
@@ -228,13 +228,13 @@
     {
       "n": 7,
       "step": {"do":"set","row":2,"field":"startDate","value":""},
-      "changes": {"table.rows[2].fields.startDate.value":"","table.rows[2].fields.floorStartDate.value":"","table.rows[2].fields.endDate.min":"<removed>","table.rows[2].fields.floorEndDate.min":"<removed>"}
+      "changes": {"table.rows[2].fields.startDate.value":"","table.rows[2].fields.floorStartDate.value":"","table.rows[2].fields.floorEndDate.min":"<removed>"}
     },
     {
       "n": 8,
       "step": {"do":"set","row":0,"field":"startDate","value":""},
       "events": {"toasts":["error: Start and End dates are required to set Plan Type."]},
-      "changes": {"toast":"error: Start and End dates are required to set Plan Type.","table.rows[0].fields.startDate.value":"","table.rows[0].fields.planType.value":"","table.rows[0].fields.floorStartDate.value":"","table.rows[1].fields.startDate.value":"","table.rows[1].fields.floorStartDate.value":"","table.rows[3].fields.startDate.value":"","table.rows[3].fields.planType.value":"","table.rows[3].fields.floorStartDate.value":"","table.rows[0].fields.endDate.min":"<removed>","table.rows[0].fields.floorEndDate.min":"<removed>","table.rows[1].fields.endDate.min":"<removed>","table.rows[1].fields.floorEndDate.min":"<removed>","table.rows[3].fields.endDate.min":"<removed>","table.rows[3].fields.floorEndDate.min":"<removed>"}
+      "changes": {"toast":"error: Start and End dates are required to set Plan Type.","table.rows[0].fields.startDate.value":"","table.rows[0].fields.planType.value":"","table.rows[0].fields.floorStartDate.value":"","table.rows[1].fields.startDate.value":"","table.rows[1].fields.floorStartDate.value":"","table.rows[3].fields.startDate.value":"","table.rows[3].fields.planType.value":"","table.rows[3].fields.floorStartDate.value":"","table.rows[0].fields.floorEndDate.min":"<removed>","table.rows[1].fields.floorEndDate.min":"<removed>","table.rows[3].fields.floorEndDate.min":"<removed>"}
     }
   ]
 }

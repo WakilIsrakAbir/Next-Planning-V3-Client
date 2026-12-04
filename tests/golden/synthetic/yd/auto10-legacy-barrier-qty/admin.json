@@ -93,7 +93,7 @@
           "Buyer Team": "Team A",
           "Booked By": "Booker One",
           "Style": "Polo Basic",
-          "Order Qty (Kg)": "—",
+          "Order Qty (Kg)": "500",
           "Event Day": "Day 3",
           "1st Ship Date": "01-Dec-2026",
           "Last Ship Date": "—",
@@ -116,10 +116,10 @@
           "rows": [
             {
               "row": "0",
-              "text": ["Solid","YDB-401","05-Sep-2026",null,null,null,null,null,null,null,null,null,null,"03-Oct-2026","12-Oct-2026","02-Oct-2026","21-Oct-2026",null,null,"120","40","80","30","90"],
+              "text": ["Solid","YDB-401","05-Sep-2026",null,null,null,null,null,null,null,null,null,null,"03-Oct-2026","12-Oct-2026","02-Oct-2026","18-Oct-2026",null,null,"120","40","80","30","90"],
               "fields": {
-                "startDate": {"value":"2026-10-10","disabled":false,"title":null},
-                "endDate": {"value":"2026-10-20","disabled":false,"title":null,"min":"2026-10-10"},
+                "startDate": {"value":"2026-10-10","disabled":false,"title":null,"min":"2026-10-02"},
+                "endDate": {"value":"2026-10-20","disabled":false,"title":null,"min":"2026-10-18"},
                 "planType": {"value":"Tentative","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
                 "remarks": {"value":"","disabled":false,"title":null},
@@ -134,10 +134,10 @@
             },
             {
               "row": "1",
-              "text": ["Stripe","YDB-402","05-Sep-2026",null,null,null,null,null,null,null,null,null,null,"03-Oct-2026","12-Oct-2026","02-Oct-2026","21-Oct-2026",null,null,"120","40","80","30","90"],
+              "text": ["Stripe","YDB-402","05-Sep-2026",null,null,null,null,null,null,null,null,null,null,"03-Oct-2026","12-Oct-2026","02-Oct-2026","18-Oct-2026",null,null,"120","40","80","30","90"],
               "fields": {
-                "startDate": {"value":"2026-10-12","disabled":false,"title":null},
-                "endDate": {"value":"2026-10-22","disabled":false,"title":null,"min":"2026-10-12"},
+                "startDate": {"value":"2026-10-12","disabled":false,"title":null,"min":"2026-10-02"},
+                "endDate": {"value":"2026-10-22","disabled":false,"title":null,"min":"2026-10-18"},
                 "planType": {"value":"Tentative","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
                 "remarks": {"value":"","disabled":false,"title":null},
@@ -152,10 +152,10 @@
             },
             {
               "row": "2",
-              "text": ["Solid","YDB-403","05-Sep-2026",null,null,null,null,null,null,null,null,null,null,"03-Oct-2026","12-Oct-2026","02-Oct-2026","21-Oct-2026",null,null,"120","40","80","30","90"],
+              "text": ["Solid","YDB-403","05-Sep-2026",null,null,null,null,null,null,null,null,null,null,"03-Oct-2026","12-Oct-2026","02-Oct-2026","18-Oct-2026",null,null,"120","40","80","30","90"],
               "fields": {
-                "startDate": {"value":"","disabled":false,"title":null},
-                "endDate": {"value":"","disabled":false,"title":null},
+                "startDate": {"value":"","disabled":false,"title":null,"min":"2026-10-02"},
+                "endDate": {"value":"","disabled":false,"title":null,"min":"2026-10-18"},
                 "planType": {"value":"","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
                 "remarks": {"value":"","disabled":false,"title":null},

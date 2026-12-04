@@ -4,8 +4,8 @@
   "dept": "delivery",
   "role": "planner",
   "orderNo": "SYN-L5",
-  "rules": ["SAVE-13","SAVE-14","SAVE-16","SAVE-17"],
-  "note": "Whole days are compared, and a Delivery date equal to its Dyeing date is allowed. Row 0, saved exactly on its Dyeing dates, passes every save. Row 1 gets dates one day before its Dyeing dates (no check on change): the save is refused, first for the Start, then, with the Start equal, for the End; with both equal it goes through.",
+  "rules": ["SAVE-16","SAVE-17","SEQ-01","SEQ-02"],
+  "note": "Whole days are compared, and Delivery Floor/Lock dates equal to preceding dates are allowed. Row 0 matches Dyeing and Floor boundaries. Row 1 rejects dates before Floor (10-17..10-26) immediately on change; setting equal to Floor succeeds and saves.",
   "steps": [
     {
       "n": 1,
@@ -118,11 +118,11 @@
               "row": "0",
               "text": ["Red","S/J","160",null,null,"9",null,null,null,"9",null,null,null,"16-Oct-2026","25-Oct-2026","Confirm","500","450","400","100","25","5","10"],
               "fields": {
-                "floorStartDate": {"value":"2026-10-23","disabled":false,"title":null},
-                "floorEndDate": {"value":"2026-11-01","disabled":false,"title":null,"min":"2026-10-23"},
+                "floorStartDate": {"value":"2026-10-16","disabled":false,"title":null,"min":"2026-10-16"},
+                "floorEndDate": {"value":"2026-10-25","disabled":false,"title":null,"min":"2026-10-25"},
                 "floorPlanType": {"value":"Tentative","disabled":false,"title":null},
-                "startDate": {"value":"2026-10-16","disabled":false,"title":null},
-                "endDate": {"value":"2026-10-25","disabled":false,"title":null,"min":"2026-10-16"},
+                "startDate": {"value":"2026-10-16","disabled":false,"title":null,"min":"2026-10-16"},
+                "endDate": {"value":"2026-10-25","disabled":false,"title":null,"min":"2026-10-25"},
                 "planType": {"value":"Tentative","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
                 "remarks": {"value":"","disabled":false,"title":null}
@@ -132,10 +132,10 @@
               "row": "1",
               "text": ["Blue","S/J","180",null,null,"9",null,null,null,"10",null,null,null,"17-Oct-2026","26-Oct-2026","Confirm","300","250","200","100","25","5","10"],
               "fields": {
-                "floorStartDate": {"value":"2026-10-24","disabled":false,"title":null},
-                "floorEndDate": {"value":"2026-11-02","disabled":false,"title":null,"min":"2026-10-24"},
+                "floorStartDate": {"value":"2026-10-17","disabled":false,"title":null,"min":"2026-10-17"},
+                "floorEndDate": {"value":"2026-10-26","disabled":false,"title":null,"min":"2026-10-26"},
                 "floorPlanType": {"value":"Tentative","disabled":false,"title":null},
-                "startDate": {"value":"2026-10-27","disabled":false,"title":null},
+                "startDate": {"value":"2026-10-27","disabled":false,"title":null,"min":"2026-10-17"},
                 "endDate": {"value":"2026-11-06","disabled":false,"title":null,"min":"2026-10-27"},
                 "planType": {"value":"Tentative","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
@@ -157,37 +157,29 @@
     {
       "n": 2,
       "step": {"do":"set","row":1,"field":"startDate","value":"2026-10-16"},
-      "changes": {"table.rows[1].text[9]":"21","table.rows[1].fields.startDate.value":"2026-10-16","table.rows[1].fields.endDate.min":"2026-10-16"}
+      "events": {
+        "toasts": ["error: Delivery Plan (Lock) Start Date cannot be earlier than Delivery Plan (Floor) Start Date (17-Oct-2026)!"]
+      },
+      "changes": {"toast":"error: Delivery Plan (Lock) Start Date cannot be earlier than Delivery Plan (Floor) Start Date (17-Oct-2026)!"}
     },
     {
       "n": 3,
       "step": {"do":"set","row":1,"field":"endDate","value":"2026-10-25"},
-      "changes": {"table.rows[1].text[9]":"9","table.rows[1].fields.endDate.value":"2026-10-25"}
+      "events": {"toasts":["error: End Date cannot be earlier than Start Date!"]},
+      "changes": {"toast":"error: End Date cannot be earlier than Start Date!"}
     },
     {
       "n": 4,
-      "step": {"do":"save"},
-      "events": {"toasts":["error: Save failed: Delivery Start Date cannot be before Dyeing Start Date!"]},
-      "changes": {"toast":"error: Save failed: Delivery Start Date cannot be before Dyeing Start Date!"}
+      "step": {"do":"set","row":1,"field":"startDate","value":"2026-10-17"},
+      "changes": {"toast":null,"table.rows[1].text[9]":"20","table.rows[1].fields.startDate.value":"2026-10-17","table.rows[1].fields.endDate.min":"2026-10-26"}
     },
     {
       "n": 5,
-      "step": {"do":"set","row":1,"field":"startDate","value":"2026-10-17"},
-      "changes": {"toast":null,"table.rows[1].text[9]":"8","table.rows[1].fields.startDate.value":"2026-10-17","table.rows[1].fields.endDate.min":"2026-10-17"}
+      "step": {"do":"set","row":1,"field":"endDate","value":"2026-10-26"},
+      "changes": {"table.rows[1].text[9]":"9","table.rows[1].fields.endDate.value":"2026-10-26"}
     },
     {
       "n": 6,
-      "step": {"do":"save"},
-      "events": {"toasts":["error: Save failed: Delivery End Date cannot be before Dyeing End Date!"]},
-      "changes": {"toast":"error: Save failed: Delivery End Date cannot be before Dyeing End Date!"}
-    },
-    {
-      "n": 7,
-      "step": {"do":"set","row":1,"field":"endDate","value":"2026-10-26"},
-      "changes": {"toast":null,"table.rows[1].text[9]":"9","table.rows[1].fields.endDate.value":"2026-10-26"}
-    },
-    {
-      "n": 8,
       "step": {"do":"save"},
       "events": {
         "toasts": ["success: Planning schedule successfully saved for Order #SYN-L5!"],
@@ -208,8 +200,8 @@
                   "endDate": "2026-10-25",
                   "limitation": "",
                   "remarks": "",
-                  "floorStartDate": "2026-10-23",
-                  "floorEndDate": "2026-11-01",
+                  "floorStartDate": "2026-10-16",
+                  "floorEndDate": "2026-10-25",
                   "floorPlanType": "Tentative",
                   "yarnDate": "",
                   "yarnOkDate": "",
@@ -225,8 +217,8 @@
                   "endDate": "2026-10-26",
                   "limitation": "",
                   "remarks": "",
-                  "floorStartDate": "2026-10-24",
-                  "floorEndDate": "2026-11-02",
+                  "floorStartDate": "2026-10-17",
+                  "floorEndDate": "2026-10-26",
                   "floorPlanType": "Tentative",
                   "yarnDate": "",
                   "yarnOkDate": "",

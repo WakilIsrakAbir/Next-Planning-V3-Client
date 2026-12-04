@@ -98,7 +98,19 @@ describe('Save Data (plan D5, D6)', () => {
 
   it('a failed check saves nothing: today toast, downstream first, the failing section opened and highlighted', async () => {
     const f = twoRows();
-    f.orderDates[0].knitting[1].endDate = ''; // Blue knitting saved Tentative without an end date (SAVE-05)
+    f.orderDates[0].knitting[1].endDate = ''; // Blue knitting saved without an end date (fails backward YD check on save)
+    f.orderDates[0].delivery.push({
+      itemId: 'syn-s1_blue_rib_180',
+      itemData: { Color: 'Blue', FabricConstruction: 'Rib' },
+      floorStartDate: '2026-10-24',
+      floorEndDate: '2026-11-02',
+      floorPlanType: 'Tentative',
+      startDate: '2026-11-20',
+      endDate: '2026-11-05',
+      planType: 'Tentative',
+      limitation: '',
+      remarks: '',
+    });
     page = await openPage({ fixture: f, dept: 'knitting', role: 'admin' });
     const scrolled: string[] = [];
     (Element.prototype as Loose).scrollIntoView = function () {
@@ -108,9 +120,8 @@ describe('Save Data (plan D5, D6)', () => {
       await page.set('knitting', 0, 'remarks', 'k');
       await page.toggle('deliveryFloor');
       await page.set('deliveryLock', 0, 'remarks', 'l');
-      // Floor start after Floor end: no check on change, refused at save (SAVE-04).
       await page.toggle('deliveryFloor');
-      await page.set('deliveryFloor', 1, 'floorStartDate', '2026-11-20');
+      await page.set('deliveryFloor', 0, 'floorStartDate', '2026-10-24');
       await page.toggle('deliveryFloor');
       expect(page.section('deliveryFloor').querySelector('table')).toBeNull();
 
@@ -125,19 +136,19 @@ describe('Save Data (plan D5, D6)', () => {
       expect(scrolled).toEqual(['deliveryFloor']);
       expect(page.pills('knitting')).toContain('Unsaved');
 
-      // Delivery fixed: now Knitting's own check (SAVE-05) stops the save, again with nothing sent.
-      await page.set('deliveryFloor', 1, 'floorStartDate', '2026-10-24');
+      // Delivery fixed: now Knitting's check stops the save, again with nothing sent.
+      await page.set('deliveryLock', 1, 'endDate', '2026-11-25');
       await page.wait(4000);
       await page.saveData();
       expect(page.savePlansRequests()).toEqual([]);
-      expect(page.toasts.at(-1)).toBe(`error: ${T.typeWithoutDates}`);
+      expect(page.toasts.at(-1)).toBe('error: Save failed: Knitting Plan End Date is required because YD Plan already has a plan.');
       expect(page.section('knitting').className).toContain('ring-2');
 
       // A section Save runs the same check and sends nothing either.
       await page.wait(4000);
       await page.saveSection('knitting');
       expect(page.savePlansRequests()).toEqual([]);
-      expect(page.toasts.at(-1)).toBe(`error: ${T.typeWithoutDates}`);
+      expect(page.toasts.at(-1)).toBe('error: Save failed: Knitting Plan End Date is required because YD Plan already has a plan.');
       // The highlight (daisyUI's error colour) stays until that section is edited again (SPEC 6, carry-over 4).
       await page.wait(7000);
       expect(page.section('knitting').className).toContain('ring-2 ring-error');
@@ -404,17 +415,17 @@ describe('Delivery Floor and Lock saves (plan D3)', () => {
 
   it('Save Lock sends the Lock draft with the saved Floor fields; Floor keeps its draft', async () => {
     page = await openPage({ fixture: twoRows(), dept: 'delivery', role: 'admin' });
-    await page.set('deliveryFloor', 1, 'floorPlanType', 'Confirm');
+    await page.set('deliveryFloor', 1, 'floorEndDate', '2026-11-04');
     await page.set('deliveryLock', 1, 'limitation', 'lim');
     await page.saveSection('deliveryLock');
     const plan = page.savePlansRequests()[0].body.plans[0];
-    expect(plan.fabricItems.map((r: Loose) => [r.floorPlanType, r.limitation])).toEqual([
-      ['Tentative', ''],
-      ['Tentative', 'lim'],
+    expect(plan.fabricItems.map((r: Loose) => [r.floorEndDate, r.limitation])).toEqual([
+      ['2026-11-01', ''],
+      ['2026-11-02', 'lim'],
     ]);
     expect(page.pills('deliveryFloor')).toContain('Unsaved');
-    expect(page.field('deliveryFloor', 1, 'floorPlanType').value).toBe('Confirm');
-    expect(stored(page).delivery[1].floorPlanType).toBe('Tentative');
+    expect(page.field('deliveryFloor', 1, 'floorEndDate').value).toBe('2026-11-04');
+    expect(stored(page).delivery[1].floorEndDate).toBe('2026-11-02');
   });
 
   it("each card's footer Save Planning Schedule saves the whole Delivery plan, as today's single footer button did", async () => {
@@ -688,7 +699,7 @@ describe('only the edited section renders again (SPEC C2 item 10c)', () => {
       await type('deliveryLock', 0, 'limitation', ['L']);
       expect(counts).toEqual({ 'delivery-lock': 1 });
       await type('deliveryFloor', 1, 'floorEndDate', ['2026-11-03', '2026-11-04']);
-      expect(counts).toEqual({ 'delivery-floor': 2 });
+      expect(counts).toEqual({ 'delivery-floor': 2, 'delivery-lock': 2 });
       // The Floor section was skipped while Lock changed: its edit must not have lost the Lock edits.
       await type('deliveryLock', 1, 'remarks', ['abcd']);
       expect(counts).toEqual({ 'delivery-lock': 1 });

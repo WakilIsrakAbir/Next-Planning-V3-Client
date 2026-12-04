@@ -289,8 +289,11 @@ function buildMergedItems(currentOrder: Loose, currentPlan: Loose, dept: string)
           d.setDate(d.getDate() + 7);
           item.floorEndDate = d.toISOString().split('T')[0];
         }
-        if (!item.floorPlanType) {
-          item.floorPlanType = 'Tentative';
+        if (!item.floorPlanType && item.floorStartDate && item.floorEndDate) {
+          const dyeType = String(dItem?.planType || '').trim();
+          if (dyeType === 'Confirm' || dyeType === 'Tentative') {
+            item.floorPlanType = item.planType === 'Confirm' && dyeType === 'Confirm' ? 'Confirm' : 'Tentative';
+          }
         }
       }
     });

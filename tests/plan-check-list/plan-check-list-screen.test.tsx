@@ -166,13 +166,18 @@ describe('load', () => {
     expect(button('Add Criteria').disabled).toBe(false);
     expect(button('Move Heatset up').disabled).toBe(true);
     expect(button('Move Semibleach down').disabled).toBe(true);
-    // every input has an aria-label (name, start, end, Active toggle of each row + All Criteria No column)
+    // every input has an aria-label (name, start, end, synchronized Rule 02 All-No days, Active toggle of each row)
     const inputs = Array.from(document.querySelectorAll('input'));
-    expect(inputs).toHaveLength(9 * 4 + 1);
-    expect(field('Start & End (All No) days').value).toBe('7');
-    for (const input of inputs) {
-      expect(input.getAttribute('aria-label')).toMatch(/^(Criteria name|Start days|End days|Active), row \d$|^Start & End \(All No\) days$/);
+    expect(inputs).toHaveLength(9 * 5);
+    for (let rowNo = 1; rowNo <= 9; rowNo += 1) {
+      expect(field(`Start & End (All No) days, row ${rowNo}`).value).toBe('7');
     }
+    for (const input of inputs) {
+      expect(input.getAttribute('aria-label')).toMatch(
+        /^(Criteria name|Start days|End days|Start & End \(All No\) days|Active), row \d$/
+      );
+    }
+    expect(screen.getAllByText('Rule 02')).toHaveLength(2); // header + footer under All Criteria No column
     expect(screen.queryByRole('alert')).toBeNull();
     expect(m.guard.getUnsavedLabels()).toEqual([]);
   });
@@ -201,6 +206,7 @@ describe('load', () => {
     expect(document.querySelectorAll('input')).toHaveLength(0);
     expect(screen.getByText('View only: saving the Plan Check List needs the Plan Check List permission. Ask an Admin.')).toBeTruthy();
     expect(screen.getByText('Heatset')).toBeTruthy();
+    expect(screen.getAllByText('7')).toHaveLength(1 + 7 + 9); // row #7 + 7 Start/End values equal to 7 + 9 All-No cells
     expect(screen.getAllByText('Active')).toHaveLength(1 + 9); // the column header and one badge per row
     expect(screen.queryByRole('button', { name: 'Save Changes' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Reset to Standard' })).toBeNull();
@@ -537,12 +543,14 @@ describe('Reset to Standard', () => {
     expect(server.list?.version).toBe(5);
   });
 
-  it('edits, validates, saves, and resets the If Check Point all Criteria is No (Start & End) column', async () => {
+  it('edits, validates, saves, and resets the If Check Point all Criteria is No (Start & End) column across all rows', async () => {
     setUser(ADMIN);
     const m = await freshModules();
     await openPage(m);
 
-    type('Start & End (All No) days', '9.5');
+    type('Start & End (All No) days, row 1', '9.5');
+    expect(field('Start & End (All No) days, row 5').value).toBe('9.5');
+    expect(field('Start & End (All No) days, row 9').value).toBe('9.5');
     expect(status()).toContain('Unsaved changes');
     expect(button('Save Changes').disabled).toBe(false);
     fireEvent.click(button('Save Changes'));
@@ -550,7 +558,9 @@ describe('Reset to Standard', () => {
       expect(noticeText()).toBe('All Criteria No (Start & End days) must be a whole number from 0 to 365.')
     );
 
-    type('Start & End (All No) days', '10');
+    type('Start & End (All No) days, row 5', '10');
+    expect(field('Start & End (All No) days, row 1').value).toBe('10');
+    expect(field('Start & End (All No) days, row 9').value).toBe('10');
     fireEvent.click(button('Save Changes'));
     await screen.findByText('Plan Check List saved.');
     expect(server.list?.allNoDays).toBe(10);
@@ -558,7 +568,8 @@ describe('Reset to Standard', () => {
 
     answers = [true];
     fireEvent.click(button('Reset to Standard'));
-    expect(field('Start & End (All No) days').value).toBe('7');
+    expect(field('Start & End (All No) days, row 1').value).toBe('7');
+    expect(field('Start & End (All No) days, row 9').value).toBe('7');
     expect(status()).toContain('Unsaved changes');
   });
 

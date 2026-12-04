@@ -28,7 +28,9 @@
       "shipLast": "N/A",
       "status": "Running",
       "yarnDate": "2026-10-01",
-      "knittingItems": [],
+      "knittingItems": [
+        {"OrderNo":"SYN-Y4","Color":"Red","FabricConstruction":"S/J","GSM":160,"RequiredQtyKgs":500,"Buyer":"Buyer North","Allowance %":5,"Yarn req.":525,"Allocated Qty ":250,"Yarn bala.":275,"Grey Req.":520,"Knit Prod.":100,"Knit. Bala.":420,"NetReceivedQtyKgs":0,"NetDeliveryQtyKgs":0,"RFD":0,"Slowmoving":0,"FF Stock":0,"Deli. Bala.":500}
+      ],
       "dyeingItems": [],
       "finishingItems": [],
       "deliveryItems": [],
@@ -50,7 +52,18 @@
       "orderNo": "SYN-Y4",
       "__v": 0,
       "createdAt": "2026-09-10T00:00:00.000Z",
-      "knitting": [],
+      "knitting": [
+        {
+          "itemId": "syn-y4_red_s/j_160",
+          "itemData": {"Color":"Red","FabricConstruction":"S/J"},
+          "startDate": "2026-10-02",
+          "endDate": "2026-10-18",
+          "planType": "Confirm",
+          "limitation": "",
+          "remarks": "",
+          "yarnDate": "2026-10-01"
+        }
+      ],
       "dyeing": [],
       "finishing": [],
       "delivery": [],

@@ -15,16 +15,21 @@ afterEach(() => {
 });
 
 const fresh = () => JSON.parse(JSON.stringify(loadSyntheticFixture('no-saved-plan')));
+const freshNoYd = () => {
+  const f = fresh();
+  f.orders[0].ydItems = [];
+  return f;
+};
 
 describe('T6: Dyeing waits for a SAVED Knitting plan (D1)', () => {
   it('Admin on the Knitting page: Save Data with unsaved Knitting type + Dyeing dates fails on Dyeing first, nothing sent; Knitting then Dyeing saves work', async () => {
-    page = await openPage({ fixture: fresh(), dept: 'knitting', role: 'admin' });
+    page = await openPage({ fixture: freshNoYd(), dept: 'knitting', role: 'admin' });
     await page.set('knitting', 0, 'yarnDate', '2026-10-01');
     await page.set('knitting', 0, 'startDate', '2026-10-05');
     await page.set('knitting', 0, 'endDate', '2026-10-15');
     await page.set('knitting', 0, 'planType', 'Tentative');
     await page.set('dyeing', 0, 'startDate', '2026-10-16');
-    // The on-change check reads the SAVED Knitting plan (blank): refused, as on today's Dyeing page.
+    // The on-change check reads the SAVED Knitting plan (blank): refused until Knitting is saved.
     expect(page.toasts.at(-1)).toBe(`error: ${T.knitBlank}`);
     expect(page.pills('dyeing')).not.toContain('Unsaved');
     await page.wait(4000);
@@ -37,6 +42,18 @@ describe('T6: Dyeing waits for a SAVED Knitting plan (D1)', () => {
     await page.saveSection('dyeing');
     expect(page.toasts.at(-1)).toBe(`success: ${T.saved('SYN-N1')}`);
     expect(page.server.db.orderDates[0].dyeing[0].startDate).toBe('2026-10-16');
+  });
+
+  it('YD order waits for YD Plan before Dyeing Plan: Knitting -> YD -> Dyeing', async () => {
+    page = await openPage({ fixture: fresh(), dept: 'knitting', role: 'admin' });
+    await page.set('knitting', 0, 'yarnDate', '2026-10-01');
+    await page.set('knitting', 0, 'startDate', '2026-10-05');
+    await page.set('knitting', 0, 'endDate', '2026-10-15');
+    await page.set('knitting', 0, 'planType', 'Tentative');
+    await page.saveSection('knitting');
+    await page.wait(4000);
+    await page.set('dyeing', 0, 'startDate', '2026-10-16');
+    expect(page.toasts.at(-1)).toBe('error: Cannot set Dyeing Plan because YD Plan is blank!');
   });
 
   it('Planner on the Dyeing page: the Dyeing row is locked until Knitting is saved (by someone), then open after a reload', async () => {

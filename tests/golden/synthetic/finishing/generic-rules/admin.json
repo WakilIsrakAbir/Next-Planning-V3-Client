@@ -4,8 +4,8 @@
   "dept": "finishing",
   "role": "admin",
   "orderNo": "SYN-GF",
-  "rules": ["SAVE-05","AUTO-03","CHG-01","CHG-02","CAS-01","SAVE-03","AUTO-06","SAVE-15","SAVE-16","SAVE-17","STAT-01","GATE-06","GATE-07","GATE-08","MATCH-01"],
-  "note": "Row 2 was saved Tentative without an end date; the Row-1 copy-down moves every row; Completed is cancelled once (back to the saved 'On Process'), then confirmed; a Completed order is saved again.",
+  "rules": ["SAVE-05","AUTO-03","CHG-01","CHG-02","CAS-01","AUTO-06","SAVE-15","SAVE-16","SAVE-17","STAT-01","GATE-06","GATE-07","GATE-08","MATCH-01"],
+  "note": "Row 2 was saved Tentative without an end date; the Row-1 copy-down moves valid rows and skips rows that would violate End >= Start; Completed is cancelled once (back to the saved 'On Process'), then confirmed; a Completed order is saved again.",
   "steps": [
     {
       "n": 1,
@@ -205,23 +205,87 @@
       "n": 6,
       "step": {"do":"set","row":1,"field":"startDate","value":"2026-10-29"},
       "events": {"toasts":["error: Start Date cannot be greater than End Date!"]},
-      "changes": {"toast":"error: Start Date cannot be greater than End Date!","table.rows[1].fields.startDate.value":"","table.rows[1].fields.endDate.min":"<removed>"}
+      "changes": {"toast":"error: Start Date cannot be greater than End Date!"}
     },
-    {
-      "n": 7,
-      "step": {"do":"set","row":1,"field":"startDate","value":"2026-10-20"},
-      "changes": {"toast":null,"table.rows[1].fields.startDate.value":"2026-10-20","table.rows[1].fields.endDate.min":"2026-10-20"}
-    },
+    {"n":7,"step":{"do":"set","row":1,"field":"startDate","value":"2026-10-20"},"changes":{"toast":null}},
     {
       "n": 8,
       "step": {"do":"set","row":0,"field":"endDate","value":"2026-10-22"},
-      "changes": {"table.rows[0].fields.endDate.value":"2026-10-22","table.rows[1].fields.endDate.value":"2026-10-22","table.rows[2].fields.endDate.value":"2026-10-22"}
+      "changes": {"table.rows[0].fields.endDate.value":"2026-10-22","table.rows[1].fields.endDate.value":"2026-10-22"}
     },
     {
       "n": 9,
       "step": {"do":"save"},
-      "events": {"toasts":["error: Save failed: End date cant be less than start date."]},
-      "changes": {"toast":"error: Save failed: End date cant be less than start date."}
+      "events": {
+        "toasts": ["success: Planning schedule successfully saved for Order #SYN-GF!"],
+        "requests": [
+          {
+            "method": "POST",
+            "url": "/api/orders/save-dates",
+            "auth": "Bearer test-token",
+            "body": {
+              "orderNo": "SYN-GF",
+              "department": "finishing",
+              "fabricItems": [
+                {
+                  "itemId": "syn-gf_red_solid",
+                  "itemData": {"OrderNo":"SYN-GF","Color":"Red","RequiredQtyKgs":500,"Buyer":"Buyer North","Unit":"EFL","ProcessName":"Solid","Allowance":"","YarnReq":"","AllocatedQty":"","YarnBala":"","GreyReq":520,"KnitProd":500,"KnitBala":20,"BPQty":470,"DyeingProd":60,"DyeingBala":440,"NetReceivedQtyKgs":0,"NetDeliveryQtyKgs":0,"DeliBal":"","RFD":0,"Slowmoving":0,"FFStock":0,"Process Name":"Solid"},
+                  "planType": "Tentative",
+                  "startDate": "2026-10-20",
+                  "endDate": "2026-10-22",
+                  "limitation": "",
+                  "remarks": "",
+                  "floorStartDate": "",
+                  "floorEndDate": "",
+                  "floorPlanType": "",
+                  "yarnDate": "",
+                  "yarnOkDate": "",
+                  "matchingOptionDate": "",
+                  "unit": "EFL",
+                  "processName": "Solid"
+                },
+                {
+                  "itemId": "syn-gf_blue_pluvia",
+                  "itemData": {"OrderNo":"SYN-GF","Color":"Blue","RequiredQtyKgs":300,"Buyer":"Buyer North","Unit":"EKL","ProcessName":"Pluvia","Allowance":"","YarnReq":"","AllocatedQty":"","YarnBala":"","GreyReq":320,"KnitProd":300,"KnitBala":20,"BPQty":270,"DyeingProd":60,"DyeingBala":240,"NetReceivedQtyKgs":0,"NetDeliveryQtyKgs":0,"DeliBal":"","RFD":0,"Slowmoving":0,"FFStock":0,"Process Name":"Pluvia"},
+                  "planType": "Tentative",
+                  "startDate": "2026-10-20",
+                  "endDate": "2026-10-22",
+                  "limitation": "",
+                  "remarks": "",
+                  "floorStartDate": "",
+                  "floorEndDate": "",
+                  "floorPlanType": "",
+                  "yarnDate": "",
+                  "yarnOkDate": "",
+                  "matchingOptionDate": "",
+                  "unit": "EKL",
+                  "processName": "Pluvia"
+                },
+                {
+                  "itemId": "syn-gf_green_solid",
+                  "itemData": {"OrderNo":"SYN-GF","Color":"Green","RequiredQtyKgs":200,"Buyer":"Buyer North","Unit":"EFL","ProcessName":"Solid","Allowance":"","YarnReq":"","AllocatedQty":"","YarnBala":"","GreyReq":220,"KnitProd":200,"KnitBala":20,"BPQty":170,"DyeingProd":60,"DyeingBala":140,"NetReceivedQtyKgs":0,"NetDeliveryQtyKgs":0,"DeliBal":"","RFD":0,"Slowmoving":0,"FFStock":0,"Process Name":"Solid"},
+                  "planType": "Tentative",
+                  "startDate": "2026-10-25",
+                  "endDate": "2026-10-28",
+                  "limitation": "",
+                  "remarks": "",
+                  "floorStartDate": "",
+                  "floorEndDate": "",
+                  "floorPlanType": "",
+                  "yarnDate": "",
+                  "yarnOkDate": "",
+                  "matchingOptionDate": "",
+                  "unit": "EFL",
+                  "processName": "Solid"
+                }
+              ],
+              "orderStatus": "On Process"
+            }
+          },
+          {"method":"GET","url":"/api/orders/SYN-GF?dept=finishing","auth":"Bearer test-token"}
+        ]
+      },
+      "changes": {"toast":"success: Planning schedule successfully saved for Order #SYN-GF!"}
     },
     {
       "n": 10,
@@ -231,8 +295,8 @@
     {
       "n": 11,
       "step": {"do":"set","row":1,"field":"endDate","value":"2026-10-19"},
-      "events": {"toasts":["error: Start Date cannot be greater than End Date!"]},
-      "changes": {"toast":"error: Start Date cannot be greater than End Date!","table.rows[1].fields.endDate.value":""}
+      "events": {"toasts":["error: End Date cannot be earlier than Start Date!"]},
+      "changes": {"toast":"error: End Date cannot be earlier than Start Date!"}
     },
     {
       "n": 12,

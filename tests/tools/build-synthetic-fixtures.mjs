@@ -564,7 +564,7 @@ fixtures['dye-finalno'] = {
         ],
         delivery: [
           plan(`${id}_red_s/j_160`, { Color: 'Red' }, '2026-10-10', '2026-10-30', 'Tentative', { floorStartDate: '2026-10-08', floorEndDate: '2026-10-15', floorPlanType: 'Tentative' }),
-          plan(`${id}_blue_s/j_180_`, { Color: 'Blue' }, '2026-10-12', '2026-10-14', 'Tentative'),
+          plan(`${id}_blue_s/j_180_`, { Color: 'Blue' }, '2026-10-12', '2026-10-16', 'Tentative'),
           plan(`${id}_green_rib_200`, { Color: 'Green' }, '2026-10-15', '', 'Tentative', { floorStartDate: '2026-10-08', floorEndDate: '2026-10-15', floorPlanType: 'Tentative' }),
         ],
       }),
@@ -577,9 +577,10 @@ fixtures['dye-finalno'] = {
   fixtures['gen-yd'] = {
     about: 'Generic script, YD: three editable rows without floor dates (shown as plan dates - 4 days).',
     orderNo: no,
-    orders: [order(no, { ydItems: [ydRow(no, 'Solid', 'YDB-201'), ydRow(no, 'Stripe', 'YDB-202'), ydRow(no, 'Solid', 'YDB-203')] })],
+    orders: [order(no, { knittingItems: [knitRow(no, 'Red', 'S/J', 160, 500)], ydItems: [ydRow(no, 'Solid', 'YDB-201'), ydRow(no, 'Stripe', 'YDB-202'), ydRow(no, 'Solid', 'YDB-203')] })],
     orderDates: [
       orderDate(no, {
+        knitting: [plan(`${id}_red_s/j_160`, { Color: 'Red', FabricConstruction: 'S/J' }, '2026-10-02', '2026-10-10', 'Confirm', { yarnDate: '2026-10-01' })],
         yd: [
           plan(`${id}_solid_ydb-201`, { YDB: 'YDB-201' }, '2026-10-10', '2026-10-30', 'Tentative'),
           plan(`${id}_stripe_ydb-202`, { YDB: 'YDB-202' }, '2026-10-12', '2026-10-14', 'Tentative'),
@@ -770,7 +771,7 @@ fixtures['empty-order'] = {
     orderDates: [
       orderDate(no, {
         knitting: [
-          plan(`${id}_red_s/j_160`, { Color: 'Red', FabricConstruction: 'S/J' }, '2026-10-05', '2026-10-15', 'Tentative', { yarnDate: '2026-10-01' }),
+          plan(`${id}_red_s/j_160`, { Color: 'Red', FabricConstruction: 'S/J' }, '2026-10-05', '2026-10-15', 'Confirm', { yarnDate: '2026-10-01' }),
           plan(`${id}_blue_s/j_180`, { Color: 'Blue', FabricConstruction: 'S/J' }, '2026-10-06', '2026-10-16', 'Tentative', { yarnDate: '-' }),
           plan(`${id}_green_rib_200`, { Color: 'Green', FabricConstruction: 'Rib' }, '2026-10-07', '2026-10-17', 'Tentative', { yarnDate: 'N/A' }),
         ],
@@ -799,9 +800,10 @@ fixtures['empty-order'] = {
     about:
       "YD Barrier Qty. as older code saved it: row 0 has a top-level barrierQty '30' but no 'Barrier Qty.' in its saved itemData (a save copies '30' into itemData); row 1's saved itemData has no 'Barrier Qty.' while its Excel row has 55 (the input stays empty, the save still sends 55); row 2 is not saved. Rows 0 and 1 are saved Tentative with valid dates, so a save goes through.",
     orderNo: no,
-    orders: [order(no, { ydItems: [ydRow(no, 'Solid', 'YDB-401'), ydRow(no, 'Stripe', 'YDB-402', { 'Barrier Qty.': 55 }), ydRow(no, 'Solid', 'YDB-403')] })],
+    orders: [order(no, { knittingItems: [knitRow(no, 'Red', 'S/J', 160, 500)], ydItems: [ydRow(no, 'Solid', 'YDB-401'), ydRow(no, 'Stripe', 'YDB-402', { 'Barrier Qty.': 55 }), ydRow(no, 'Solid', 'YDB-403')] })],
     orderDates: [
       orderDate(no, {
+        knitting: [plan(`${id}_red_s/j_160`, { Color: 'Red', FabricConstruction: 'S/J' }, '2026-10-02', '2026-10-18', 'Confirm', { yarnDate: '2026-10-01' })],
         yd: [
           plan(`${id}_solid_ydb-401`, { YDB: 'YDB-401', 'Booking Type': 'Solid' }, '2026-10-10', '2026-10-20', 'Tentative', { barrierQty: '30' }),
           plan(`${id}_stripe_ydb-402`, { YDB: 'YDB-402', 'Booking Type': 'Stripe' }, '2026-10-12', '2026-10-22', 'Tentative'),
@@ -828,7 +830,7 @@ fixtures['empty-order'] = {
     orderDates: [
       orderDate(no, {
         knitting: [
-          plan(`${id}_red_s/j_160`, { Color: 'Red', FabricConstruction: 'S/J' }, '2026-10-05', '2026-10-15', 'Tentative', { yarnDate: '2026-10-01' }),
+          plan(`${id}_red_s/j_160`, { Color: 'Red', FabricConstruction: 'S/J' }, '2026-10-05', '2026-10-15', 'Confirm', { yarnDate: '2026-10-01' }),
           plan(`${id}_blue_s/j_180`, { Color: 'Blue', FabricConstruction: 'S/J' }, '2026-10-06', '2026-10-16', 'Confirm', { yarnDate: '-' }),
           plan(`${id}_green_rib_200`, { Color: 'Green', FabricConstruction: 'Rib' }, '2026-10-07', '2026-10-17', 'Confirm', { yarnDate: 'N/A' }),
         ],
@@ -892,11 +894,13 @@ fixtures['empty-order'] = {
     orderNo: no,
     orders: [
       order(no, {
+        knittingItems: [knitRow(no, 'Red', 'S/J', 160, 500)],
         ydItems: [ydRow(no, 'Solid', 'YDB-501', { 'Workable Qty.': 25 }), ydRow(no, 'Stripe', 'YDB-502', { 'Workable Qty.': 30 })],
       }),
     ],
     orderDates: [
       orderDate(no, {
+        knitting: [plan(`${id}_red_s/j_160`, { Color: 'Red', FabricConstruction: 'S/J' }, '2026-10-02', '2026-10-18', 'Confirm', { yarnDate: '2026-10-01' })],
         yd: [
           plan(`${id}_solid_ydb-501`, { YDB: 'YDB-501', 'Booking Type': 'Solid', 'Workable Qty.': 0 }, '2026-10-10', '2026-10-20', 'Tentative'),
           plan(`${id}_stripe_ydb-502`, { YDB: 'YDB-502', 'Booking Type': 'Stripe', 'Workable Qty.': '' }, '2026-10-12', '2026-10-22', 'Tentative'),
@@ -951,13 +955,13 @@ fixtures['empty-order'] = {
         ],
         delivery: [
           plan(`${id}_red_s/j_160`, { Color: 'Red', FabricConstruction: 'S/J' }, '2026-10-16', '2026-10-25', 'Tentative', {
-            floorStartDate: '2026-10-23',
-            floorEndDate: '2026-11-01',
+            floorStartDate: '2026-10-16',
+            floorEndDate: '2026-10-25',
             floorPlanType: 'Tentative',
           }),
           plan(`${id}_blue_s/j_180`, { Color: 'Blue', FabricConstruction: 'S/J' }, '2026-10-27', '2026-11-06', 'Tentative', {
-            floorStartDate: '2026-10-24',
-            floorEndDate: '2026-11-02',
+            floorStartDate: '2026-10-17',
+            floorEndDate: '2026-10-26',
             floorPlanType: 'Tentative',
           }),
         ],

@@ -4,8 +4,8 @@
   "dept": "dyeing",
   "role": "planner",
   "orderNo": "SYN-D4",
-  "rules": ["SAVE-02"],
-  "note": "Only row 1's plan type changes (Tentative to blank); its dates stay as saved. The next-department lock compares the plan type too, so a non-admin's save is refused.",
+  "rules": ["SEQ-06","SEQ-07"],
+  "note": "Rule 2.4.2 applies to all roles including Admin: Delivery Plan (Floor) Confirm blocks clearing Dyeing row 1 onChange and saving Tentative when Floor is Confirm.",
   "steps": [
     {
       "n": 1,
@@ -127,7 +127,7 @@
                 },
                 "ldPlanDate": {"value":"","disabled":false,"title":null},
                 "actualLdDate": {"value":"","disabled":false,"title":null},
-                "startDate": {"value":"2026-10-16","disabled":false,"title":null},
+                "startDate": {"value":"2026-10-16","disabled":false,"title":null,"min":"2026-10-05"},
                 "endDate": {"value":"2026-10-25","disabled":false,"title":null,"min":"2026-10-16"},
                 "planType": {"value":"Tentative","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
@@ -147,7 +147,7 @@
                 },
                 "ldPlanDate": {"value":"","disabled":false,"title":null},
                 "actualLdDate": {"value":"","disabled":false,"title":null},
-                "startDate": {"value":"2026-10-17","disabled":false,"title":null},
+                "startDate": {"value":"2026-10-17","disabled":false,"title":null,"min":"2026-10-06"},
                 "endDate": {"value":"2026-10-26","disabled":false,"title":null,"min":"2026-10-17"},
                 "planType": {"value":"Tentative","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
@@ -167,7 +167,7 @@
                 },
                 "ldPlanDate": {"value":"","disabled":false,"title":null},
                 "actualLdDate": {"value":"","disabled":false,"title":null},
-                "startDate": {"value":"2026-10-18","disabled":false,"title":null},
+                "startDate": {"value":"2026-10-18","disabled":false,"title":null,"min":"2026-10-07"},
                 "endDate": {"value":"2026-10-27","disabled":false,"title":null,"min":"2026-10-18"},
                 "planType": {"value":"Tentative","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
@@ -187,7 +187,7 @@
                 },
                 "ldPlanDate": {"value":"","disabled":false,"title":null},
                 "actualLdDate": {"value":"","disabled":false,"title":null},
-                "startDate": {"value":"2026-10-19","disabled":false,"title":null},
+                "startDate": {"value":"2026-10-19","disabled":false,"title":null,"min":"2026-10-08"},
                 "endDate": {"value":"2026-10-28","disabled":false,"title":null,"min":"2026-10-19"},
                 "planType": {"value":"Tentative","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
@@ -209,13 +209,18 @@
     {
       "n": 2,
       "step": {"do":"set","row":1,"field":"planType","value":""},
-      "changes": {"table.rows[1].fields.planType.value":""}
+      "events": {
+        "toasts": ["error: Delivery Plan (Floor) Plan Type is Tentative. Dyeing Plan Plan Type cannot be changed to Pending."]
+      },
+      "changes": {"toast":"error: Delivery Plan (Floor) Plan Type is Tentative. Dyeing Plan Plan Type cannot be changed to Pending."}
     },
     {
       "n": 3,
       "step": {"do":"save"},
-      "events": {"toasts":["error: Save failed: Cannot change dyeing because the next department is already Confirmed!"]},
-      "changes": {"toast":"error: Save failed: Cannot change dyeing because the next department is already Confirmed!"}
+      "events": {
+        "toasts": ["error: Save failed: Delivery Plan (Floor) Plan Type is Confirm. Dyeing Plan Plan Type cannot be Tentative."]
+      },
+      "changes": {"toast":"error: Save failed: Delivery Plan (Floor) Plan Type is Confirm. Dyeing Plan Plan Type cannot be Tentative."}
     }
   ]
 }

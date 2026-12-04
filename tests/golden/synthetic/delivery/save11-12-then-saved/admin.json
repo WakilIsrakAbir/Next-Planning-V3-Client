@@ -4,8 +4,8 @@
   "dept": "delivery",
   "role": "admin",
   "orderNo": "SYN-L1",
-  "rules": ["SAVE-11","SAVE-12","AUTO-07","SAVE-16","SAVE-17"],
-  "note": "Admin types Floor dates where the Dyeing type is blank (SAVE-11) or the Dyeing dates are missing (SAVE-12); the final save stores the Floor defaults nobody touched.",
+  "rules": ["SAVE-11","CAS-01","SAVE-16","SAVE-17","SEQ-04","SEQ-07"],
+  "note": "Admin types Floor dates on row 2 (blank Dyeing type: saved fails at SAVE-11); row 4 (missing Dyeing) is blocked immediately on change, so clearing row 2 lets the final save succeed.",
   "steps": [
     {
       "n": 1,
@@ -118,11 +118,11 @@
               "row": "0",
               "text": ["Red","S/J","160",null,null,"9",null,null,null,"10",null,null,null,"16-Oct-2026","25-Oct-2026","Confirm","500","450","400","100","25","5","10"],
               "fields": {
-                "floorStartDate": {"value":"2026-10-23","disabled":false,"title":null},
-                "floorEndDate": {"value":"2026-11-01","disabled":false,"title":null,"min":"2026-10-23"},
+                "floorStartDate": {"value":"2026-10-23","disabled":false,"title":null,"min":"2026-10-16"},
+                "floorEndDate": {"value":"2026-11-01","disabled":false,"title":null,"min":"2026-10-25"},
                 "floorPlanType": {"value":"Tentative","disabled":false,"title":null},
-                "startDate": {"value":"2026-10-26","disabled":false,"title":null},
-                "endDate": {"value":"2026-11-05","disabled":false,"title":null,"min":"2026-10-26"},
+                "startDate": {"value":"2026-10-26","disabled":false,"title":null,"min":"2026-10-23"},
+                "endDate": {"value":"2026-11-05","disabled":false,"title":null,"min":"2026-11-01"},
                 "planType": {"value":"Tentative","disabled":false,"title":null},
                 "limitation": {"value":"DLV-red","disabled":false,"title":null},
                 "remarks": {"value":"","disabled":false,"title":null}
@@ -132,11 +132,11 @@
               "row": "1",
               "text": ["Blue","S/J","180",null,null,"9",null,null,null,"",null,null,null,"17-Oct-2026","26-Oct-2026","Tentative","300","250","200","100","25","5","10"],
               "fields": {
-                "floorStartDate": {"value":"2026-10-24","disabled":false,"title":null},
-                "floorEndDate": {"value":"2026-11-02","disabled":false,"title":null,"min":"2026-10-24"},
+                "floorStartDate": {"value":"2026-10-24","disabled":false,"title":null,"min":"2026-10-17"},
+                "floorEndDate": {"value":"2026-11-02","disabled":false,"title":null,"min":"2026-10-26"},
                 "floorPlanType": {"value":"Tentative","disabled":false,"title":null},
-                "startDate": {"value":"","disabled":false,"title":null},
-                "endDate": {"value":"","disabled":false,"title":null},
+                "startDate": {"value":"","disabled":false,"title":null,"min":"2026-10-24"},
+                "endDate": {"value":"","disabled":false,"title":null,"min":"2026-11-02"},
                 "planType": {"value":"","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
                 "remarks": {"value":"","disabled":false,"title":null}
@@ -146,7 +146,7 @@
               "row": "2",
               "text": ["Green","Rib","200",null,null,"",null,null,null,"",null,null,null,"18-Oct-2026","—","-","200","150","100","100","25","5","10"],
               "fields": {
-                "floorStartDate": {"value":"","disabled":false,"title":null},
+                "floorStartDate": {"value":"","disabled":false,"title":null,"min":"2026-10-18"},
                 "floorEndDate": {"value":"","disabled":false,"title":null},
                 "floorPlanType": {"value":"","disabled":false,"title":null},
                 "startDate": {"value":"","disabled":false,"title":null},
@@ -176,7 +176,7 @@
               "fields": {
                 "floorStartDate": {"value":"","disabled":false,"title":null},
                 "floorEndDate": {"value":"","disabled":false,"title":null},
-                "floorPlanType": {"value":"Tentative","disabled":false,"title":null},
+                "floorPlanType": {"value":"","disabled":false,"title":null},
                 "startDate": {"value":"","disabled":true,"title":"Dyeing plan is missing for this item","greyed":true},
                 "endDate": {"value":"","disabled":true,"title":"Dyeing plan is missing for this item","greyed":true},
                 "planType": {"value":"","disabled":true,"title":"Dyeing plan is missing for this item","greyed":true},
@@ -188,11 +188,11 @@
               "row": "5",
               "text": ["Navy","S/J","160",null,null,"9",null,null,null,"10",null,null,null,"20-Oct-2026","29-Oct-2026","Confirm","120","70","20","100","25","5","10"],
               "fields": {
-                "floorStartDate": {"value":"2026-10-27","disabled":false,"title":null},
-                "floorEndDate": {"value":"2026-11-05","disabled":false,"title":null,"min":"2026-10-27"},
-                "floorPlanType": {"value":"Tentative","disabled":false,"title":null},
-                "startDate": {"value":"2026-10-27","disabled":false,"title":null},
-                "endDate": {"value":"2026-11-06","disabled":false,"title":null,"min":"2026-10-27"},
+                "floorStartDate": {"value":"2026-10-27","disabled":false,"title":null,"min":"2026-10-20"},
+                "floorEndDate": {"value":"2026-11-05","disabled":false,"title":null,"min":"2026-10-29"},
+                "floorPlanType": {"value":"Confirm","disabled":false,"title":null},
+                "startDate": {"value":"2026-10-27","disabled":false,"title":null,"min":"2026-10-27"},
+                "endDate": {"value":"2026-11-06","disabled":false,"title":null,"min":"2026-11-05"},
                 "planType": {"value":"Confirm","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
                 "remarks": {"value":"","disabled":false,"title":null}
@@ -202,11 +202,11 @@
               "row": "6",
               "text": ["Red","Rib","200",null,null,"9",null,null,null,"",null,null,null,"16-Oct-2026","25-Oct-2026","Confirm","110","60","10","100","25","5","10"],
               "fields": {
-                "floorStartDate": {"value":"2026-10-23","disabled":false,"title":null},
-                "floorEndDate": {"value":"2026-11-01","disabled":false,"title":null,"min":"2026-10-23"},
+                "floorStartDate": {"value":"2026-10-23","disabled":false,"title":null,"min":"2026-10-16"},
+                "floorEndDate": {"value":"2026-11-01","disabled":false,"title":null,"min":"2026-10-25"},
                 "floorPlanType": {"value":"Tentative","disabled":false,"title":null},
-                "startDate": {"value":"","disabled":false,"title":null},
-                "endDate": {"value":"","disabled":false,"title":null},
+                "startDate": {"value":"","disabled":false,"title":null,"min":"2026-10-23"},
+                "endDate": {"value":"","disabled":false,"title":null,"min":"2026-11-01"},
                 "planType": {"value":"","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
                 "remarks": {"value":"","disabled":false,"title":null}
@@ -216,11 +216,11 @@
               "row": "7",
               "text": ["Red","Pique","220",null,null,"9",null,null,null,"",null,null,null,"16-Oct-2026","25-Oct-2026","Confirm","100","50","0","100","25","5","10"],
               "fields": {
-                "floorStartDate": {"value":"2026-10-23","disabled":false,"title":null},
-                "floorEndDate": {"value":"2026-11-01","disabled":false,"title":null,"min":"2026-10-23"},
+                "floorStartDate": {"value":"2026-10-23","disabled":false,"title":null,"min":"2026-10-16"},
+                "floorEndDate": {"value":"2026-11-01","disabled":false,"title":null,"min":"2026-10-25"},
                 "floorPlanType": {"value":"Tentative","disabled":false,"title":null},
-                "startDate": {"value":"","disabled":false,"title":null},
-                "endDate": {"value":"","disabled":false,"title":null},
+                "startDate": {"value":"","disabled":false,"title":null,"min":"2026-10-23"},
+                "endDate": {"value":"","disabled":false,"title":null,"min":"2026-11-01"},
                 "planType": {"value":"","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
                 "remarks": {"value":"","disabled":false,"title":null}
@@ -241,7 +241,7 @@
     {
       "n": 2,
       "step": {"do":"set","row":2,"field":"floorStartDate","value":"2026-10-25"},
-      "changes": {"table.rows[2].fields.floorStartDate.value":"2026-10-25","table.rows[2].fields.floorEndDate.min":"2026-10-25"}
+      "changes": {"table.rows[2].fields.floorStartDate.value":"2026-10-25","table.rows[2].fields.floorEndDate.min":"2026-10-25","table.rows[2].fields.startDate.min":"2026-10-25"}
     },
     {
       "n": 3,
@@ -252,24 +252,174 @@
     {
       "n": 4,
       "step": {"do":"set","row":2,"field":"floorStartDate","value":""},
-      "changes": {"toast":null,"table.rows[2].fields.floorStartDate.value":"","table.rows[2].fields.floorEndDate.min":"<removed>"}
+      "changes": {"toast":null,"table.rows[2].fields.floorStartDate.value":"","table.rows[2].fields.floorEndDate.min":"<removed>","table.rows[2].fields.startDate.min":"<removed>"}
     },
     {
       "n": 5,
       "step": {"do":"set","row":4,"field":"floorStartDate","value":"2026-10-25"},
-      "changes": {"table.rows[4].fields.floorStartDate.value":"2026-10-25","table.rows[4].fields.floorEndDate.min":"2026-10-25"}
+      "events": {"toasts":["error: Cannot set Delivery Plan (Floor) because Dyeing Plan is missing!"]},
+      "changes": {"toast":"error: Cannot set Delivery Plan (Floor) because Dyeing Plan is missing!"}
     },
     {
       "n": 6,
       "step": {"do":"save"},
-      "events": {"toasts":["error: Save failed: Cannot input Delivery. Dyeing plan is missing!"]},
-      "changes": {"toast":"error: Save failed: Cannot input Delivery. Dyeing plan is missing!"}
+      "events": {
+        "toasts": ["success: Planning schedule successfully saved for Order #SYN-L1!"],
+        "requests": [
+          {
+            "method": "POST",
+            "url": "/api/orders/save-dates",
+            "auth": "Bearer test-token",
+            "body": {
+              "orderNo": "SYN-L1",
+              "department": "delivery",
+              "fabricItems": [
+                {
+                  "itemId": "syn-l1_red_s/j_160",
+                  "itemData": {"OrderNo":"SYN-L1","Color":"Red","FabricConstruction":"S/J","GSM":160,"RequiredQtyKgs":500,"Buyer":"Buyer North","Allowance":5,"YarnReq":"","AllocatedQty":"","YarnBala":"","GreyReq":520,"KnitProd":500,"KnitBala":0,"NetReceivedQtyKgs":450,"NetDeliveryQtyKgs":400,"DeliBal":100,"RFD":25,"Slowmoving":5,"FFStock":10},
+                  "planType": "Tentative",
+                  "startDate": "2026-10-26",
+                  "endDate": "2026-11-05",
+                  "limitation": "DLV-red",
+                  "remarks": "",
+                  "floorStartDate": "2026-10-23",
+                  "floorEndDate": "2026-11-01",
+                  "floorPlanType": "Tentative",
+                  "yarnDate": "",
+                  "yarnOkDate": "",
+                  "matchingOptionDate": "",
+                  "unit": "",
+                  "processName": ""
+                },
+                {
+                  "itemId": "syn-l1_blue_s/j_180",
+                  "itemData": {"OrderNo":"SYN-L1","Color":"Blue","FabricConstruction":"S/J","GSM":180,"RequiredQtyKgs":300,"Buyer":"Buyer North","Allowance":5,"YarnReq":"","AllocatedQty":"","YarnBala":"","GreyReq":320,"KnitProd":300,"KnitBala":0,"NetReceivedQtyKgs":250,"NetDeliveryQtyKgs":200,"DeliBal":100,"RFD":25,"Slowmoving":5,"FFStock":10},
+                  "planType": "",
+                  "startDate": "",
+                  "endDate": "",
+                  "limitation": "",
+                  "remarks": "",
+                  "floorStartDate": "2026-10-24",
+                  "floorEndDate": "2026-11-02",
+                  "floorPlanType": "Tentative",
+                  "yarnDate": "",
+                  "yarnOkDate": "",
+                  "matchingOptionDate": "",
+                  "unit": "",
+                  "processName": ""
+                },
+                {
+                  "itemId": "syn-l1_green_rib_200",
+                  "itemData": {"OrderNo":"SYN-L1","Color":"Green","FabricConstruction":"Rib","GSM":200,"RequiredQtyKgs":200,"Buyer":"Buyer North","Allowance":5,"YarnReq":"","AllocatedQty":"","YarnBala":"","GreyReq":220,"KnitProd":200,"KnitBala":0,"NetReceivedQtyKgs":150,"NetDeliveryQtyKgs":100,"DeliBal":100,"RFD":25,"Slowmoving":5,"FFStock":10},
+                  "planType": "",
+                  "startDate": "",
+                  "endDate": "",
+                  "limitation": "",
+                  "remarks": "",
+                  "floorStartDate": "",
+                  "floorEndDate": "",
+                  "floorPlanType": "",
+                  "yarnDate": "",
+                  "yarnOkDate": "",
+                  "matchingOptionDate": "",
+                  "unit": "",
+                  "processName": ""
+                },
+                {
+                  "itemId": "syn-l1_white_rib_200",
+                  "itemData": {"OrderNo":"SYN-L1","Color":"White","FabricConstruction":"Rib","GSM":200,"RequiredQtyKgs":150,"Buyer":"Buyer North","Allowance":5,"YarnReq":"","AllocatedQty":"","YarnBala":"","GreyReq":170,"KnitProd":150,"KnitBala":0,"NetReceivedQtyKgs":100,"NetDeliveryQtyKgs":50,"DeliBal":100,"RFD":25,"Slowmoving":5,"FFStock":10},
+                  "planType": "",
+                  "startDate": "",
+                  "endDate": "",
+                  "limitation": "",
+                  "remarks": "",
+                  "floorStartDate": "",
+                  "floorEndDate": "",
+                  "floorPlanType": "",
+                  "yarnDate": "",
+                  "yarnOkDate": "",
+                  "matchingOptionDate": "",
+                  "unit": "",
+                  "processName": ""
+                },
+                {
+                  "itemId": "syn-l1_grey_pique_220",
+                  "itemData": {"OrderNo":"SYN-L1","Color":"Grey","FabricConstruction":"Pique","GSM":220,"RequiredQtyKgs":90,"Buyer":"Buyer North","Allowance":5,"YarnReq":"","AllocatedQty":"","YarnBala":"","GreyReq":110,"KnitProd":90,"KnitBala":0,"NetReceivedQtyKgs":40,"NetDeliveryQtyKgs":-10,"DeliBal":100,"RFD":25,"Slowmoving":5,"FFStock":10},
+                  "planType": "",
+                  "startDate": "",
+                  "endDate": "",
+                  "limitation": "",
+                  "remarks": "",
+                  "floorStartDate": "",
+                  "floorEndDate": "",
+                  "floorPlanType": "",
+                  "yarnDate": "",
+                  "yarnOkDate": "",
+                  "matchingOptionDate": "",
+                  "unit": "",
+                  "processName": ""
+                },
+                {
+                  "itemId": "syn-l1_navy_s/j_160",
+                  "itemData": {"OrderNo":"SYN-L1","Color":"Navy","FabricConstruction":"S/J","GSM":160,"RequiredQtyKgs":120,"Buyer":"Buyer North","Allowance":5,"YarnReq":"","AllocatedQty":"","YarnBala":"","GreyReq":140,"KnitProd":120,"KnitBala":0,"NetReceivedQtyKgs":70,"NetDeliveryQtyKgs":20,"DeliBal":100,"RFD":25,"Slowmoving":5,"FFStock":10},
+                  "planType": "Confirm",
+                  "startDate": "2026-10-27",
+                  "endDate": "2026-11-06",
+                  "limitation": "",
+                  "remarks": "",
+                  "floorStartDate": "2026-10-27",
+                  "floorEndDate": "2026-11-05",
+                  "floorPlanType": "Confirm",
+                  "yarnDate": "",
+                  "yarnOkDate": "",
+                  "matchingOptionDate": "",
+                  "unit": "",
+                  "processName": ""
+                },
+                {
+                  "itemId": "syn-l1_red_rib_200",
+                  "itemData": {"OrderNo":"SYN-L1","Color":"Red","FabricConstruction":"Rib","GSM":200,"RequiredQtyKgs":110,"Buyer":"Buyer North","Allowance":5,"YarnReq":"","AllocatedQty":"","YarnBala":"","GreyReq":130,"KnitProd":110,"KnitBala":0,"NetReceivedQtyKgs":60,"NetDeliveryQtyKgs":10,"DeliBal":100,"RFD":25,"Slowmoving":5,"FFStock":10},
+                  "planType": "",
+                  "startDate": "",
+                  "endDate": "",
+                  "limitation": "",
+                  "remarks": "",
+                  "floorStartDate": "2026-10-23",
+                  "floorEndDate": "2026-11-01",
+                  "floorPlanType": "Tentative",
+                  "yarnDate": "",
+                  "yarnOkDate": "",
+                  "matchingOptionDate": "",
+                  "unit": "",
+                  "processName": ""
+                },
+                {
+                  "itemId": "syn-l1_red_pique_220",
+                  "itemData": {"OrderNo":"SYN-L1","Color":"Red","FabricConstruction":"Pique","GSM":220,"RequiredQtyKgs":100,"Buyer":"Buyer North","Allowance":5,"YarnReq":"","AllocatedQty":"","YarnBala":"","GreyReq":120,"KnitProd":100,"KnitBala":0,"NetReceivedQtyKgs":50,"NetDeliveryQtyKgs":0,"DeliBal":100,"RFD":25,"Slowmoving":5,"FFStock":10},
+                  "planType": "",
+                  "startDate": "",
+                  "endDate": "",
+                  "limitation": "",
+                  "remarks": "",
+                  "floorStartDate": "2026-10-23",
+                  "floorEndDate": "2026-11-01",
+                  "floorPlanType": "Tentative",
+                  "yarnDate": "",
+                  "yarnOkDate": "",
+                  "matchingOptionDate": "",
+                  "unit": "",
+                  "processName": ""
+                }
+              ],
+              "orderStatus": "On Process"
+            }
+          },
+          {"method":"GET","url":"/api/orders/SYN-L1?dept=delivery","auth":"Bearer test-token"}
+        ]
+      },
+      "changes": {"toast":"success: Planning schedule successfully saved for Order #SYN-L1!"}
     },
-    {
-      "n": 7,
-      "step": {"do":"set","row":4,"field":"floorStartDate","value":""},
-      "changes": {"toast":null,"table.rows[4].fields.floorStartDate.value":"","table.rows[4].fields.floorEndDate.min":"<removed>"}
-    },
+    {"n":7,"step":{"do":"set","row":4,"field":"floorStartDate","value":""},"changes":{"toast":null}},
     {
       "n": 8,
       "step": {"do":"save"},
@@ -362,7 +512,7 @@
                   "remarks": "",
                   "floorStartDate": "",
                   "floorEndDate": "",
-                  "floorPlanType": "Tentative",
+                  "floorPlanType": "",
                   "yarnDate": "",
                   "yarnOkDate": "",
                   "matchingOptionDate": "",
@@ -379,7 +529,7 @@
                   "remarks": "",
                   "floorStartDate": "2026-10-27",
                   "floorEndDate": "2026-11-05",
-                  "floorPlanType": "Tentative",
+                  "floorPlanType": "Confirm",
                   "yarnDate": "",
                   "yarnOkDate": "",
                   "matchingOptionDate": "",

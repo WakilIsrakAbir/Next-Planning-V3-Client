@@ -4,7 +4,7 @@
   "dept": "dyeing",
   "role": "admin",
   "orderNo": "SYN-D1",
-  "rules": ["CHG-06","CHG-08","CHG-09","AUTO-06","GATE-05"],
+  "rules": ["CHG-06","CHG-08","CHG-09","AUTO-06","GATE-05","SEQ-04"],
   "steps": [
     {
       "n": 1,
@@ -126,7 +126,7 @@
                 },
                 "ldPlanDate": {"value":"","disabled":false,"title":null},
                 "actualLdDate": {"value":"","disabled":false,"title":null},
-                "startDate": {"value":"2026-10-16","disabled":false,"title":null},
+                "startDate": {"value":"2026-10-16","disabled":false,"title":null,"min":"2026-10-05"},
                 "endDate": {"value":"2026-10-25","disabled":false,"title":null,"min":"2026-10-16"},
                 "planType": {"value":"Tentative","disabled":false,"title":null},
                 "limitation": {"value":"DL-red","disabled":false,"title":null},
@@ -146,8 +146,8 @@
                 },
                 "ldPlanDate": {"value":"","disabled":false,"title":null},
                 "actualLdDate": {"value":"","disabled":false,"title":null},
-                "startDate": {"value":"","disabled":false,"title":null},
-                "endDate": {"value":"","disabled":false,"title":null},
+                "startDate": {"value":"","disabled":false,"title":null,"min":"2026-10-06"},
+                "endDate": {"value":"","disabled":false,"title":null,"min":"2026-10-16"},
                 "planType": {"value":"","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
                 "remarks": {"value":"","disabled":false,"title":null}
@@ -206,7 +206,7 @@
                 },
                 "ldPlanDate": {"value":"","disabled":false,"title":null},
                 "actualLdDate": {"value":"","disabled":false,"title":null},
-                "startDate": {"value":"2026-10-18","disabled":false,"title":null},
+                "startDate": {"value":"2026-10-18","disabled":false,"title":null,"min":"2026-10-07"},
                 "endDate": {"value":"","disabled":false,"title":null,"min":"2026-10-18"},
                 "planType": {"value":"","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
@@ -226,7 +226,7 @@
                 },
                 "ldPlanDate": {"value":"","disabled":false,"title":null},
                 "actualLdDate": {"value":"","disabled":false,"title":null},
-                "startDate": {"value":"2026-10-20","disabled":false,"title":null},
+                "startDate": {"value":"2026-10-20","disabled":false,"title":null,"min":"2026-10-08"},
                 "endDate": {"value":"2026-10-28","disabled":false,"title":null,"min":"2026-10-20"},
                 "planType": {"value":"Confirm","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
@@ -301,8 +301,8 @@
     {
       "n": 8,
       "step": {"do":"set","row":0,"field":"planType","value":"Confirm"},
-      "events": {"toasts":["error: Start and End dates are required to set Plan Type."]},
-      "changes": {"toast":"error: Start and End dates are required to set Plan Type.","table.rows[0].fields.planType.value":"Confirm","table.rows[1].fields.planType.value":""}
+      "events": {"toasts":["error: Cannot confirm Dyeing when Knitting is Tentative."]},
+      "changes": {"toast":"error: Cannot confirm Dyeing when Knitting is Tentative.","table.rows[0].fields.planType.value":"Confirm"}
     }
   ]
 }

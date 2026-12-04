@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { openGuidePage, type GuidePage } from './guide-page';
 import { loadSyntheticFixture } from '../harness/fixtures';
+import { STANDARD } from '../plan-check-list/mock-server';
 import type { Fixture, Loose } from '../harness/types';
 
-function makePendingMultiColorFixture(): Fixture {
+function makePendingMultiColorFixture(options: { withYd?: boolean } = {}): Fixture {
+  const { withYd = true } = options;
   const base = loadSyntheticFixture('yd-basic');
   const orderNo = 'PEND-AUTO-1';
   const blackK = { ...base.orders[0].knittingItems?.[0], itemId: 'k-black', Color: 'Black', RequiredQtyKgs: 3000, FabricConstruction: 'SJ', GSM: 160 };
@@ -24,7 +26,7 @@ function makePendingMultiColorFixture(): Fixture {
         requiredQtyKgs: 8000,
         yarnDate: '2026-11-28',
         finalConfirmation: 'Yes',
-        ydItems: [ydRow],
+        ydItems: withYd ? [ydRow] : [],
         knittingItems: [blackK, navyK],
         dyeingItems: [blackD, navyD],
         deliveryItems: [blackDel, navyDel],
@@ -107,13 +109,31 @@ describe('Pending Booking Auto-Fill across YD, Knitting, Dyeing, Floor & Lock', 
     expect(savedAfterKnit.knitting[0]).toMatchObject({ planType: 'Confirm', startDate: '2026-12-02', endDate: '2026-12-13' });
     expect(savedAfterKnit.knitting[1]).toMatchObject({ planType: 'Confirm', startDate: '2026-11-22', endDate: '2026-12-12' });
 
-    // Non-YD-Post color ('Black') still blocks manually entering Start Date < Yarn Date on Save!
+    // Non-YD-Post color ('Black') blocks manually entering Start Date < Yarn Date immediately!
     await page.wait(4000);
     await page.set('knitting', 0, 'startDate', '2026-11-25');
+    expect(page.toasts.at(-1)).toBe('error: Knitting Start Date cannot be less than Yarn Date!');
+    expect(page.field('knitting', 0, 'startDate').value).toBe('2026-12-02');
+    await page.wait(4000);
+
+    // With YD items present, Departmental Planning Sequence requires YD Plan before Dyeing Plan
+    await page.set('dyeing', 0, 'unit', 'EFL');
+    await page.set('dyeing', 0, 'processName', 'Solid');
+    await page.set('dyeing', 0, 'planType', 'Confirm');
+    await page.saveSection('dyeing');
+    expect(page.toasts.at(-1)).toBe('error: Save failed: YD Plan must be planned before Dyeing Plan!');
+    page.close();
+
+    // Non-YD multi-color order: Knit -> Dyeing -> Delivery Floor progresses cleanly without Lock leak
+    page = await openGuidePage({ fixture: makePendingMultiColorFixture({ withYd: false }), dept: 'knitting' });
+    await page.setYes('Heatset', true, 'Black');
+    await page.setYes('CPB', true, 'Black');
+    await page.setYes('YD Post', true, 'Dark Navy');
+    await page.setYes('Peach/Brush', true, 'Dark Navy');
+    await page.saveGuide();
+    await page.set('knitting', 0, 'planType', 'Confirm');
     await page.saveSection('knitting');
-    expect(page.toasts.at(-1)).toBe('error: Save failed: Knitting Planning Start Date cannot be less than Yarn Date!');
-    page.answer(true);
-    await page.click(page.section('knitting').querySelector('[data-action="discard"]'));
+    expect(page.toasts.at(-1)).toMatch(/^success:/);
     await page.wait(4000);
 
     // Dyeing unlocked! Select Unit + ProcessName + PlanType = Confirm and save
@@ -156,6 +176,51 @@ describe('Pending Booking Auto-Fill across YD, Knitting, Dyeing, Floor & Lock', 
     expect(page.field('deliveryFloor', 0, 'floorEndDate').value).toBe('2026-12-27');
     expect(page.field('deliveryLock', 0, 'startDate').value).toBe('2026-12-21');
     expect(page.field('deliveryLock', 0, 'endDate').value).toBe('2027-01-01');
+  });
+
+  it('applies Rule 02 All-No days (+7/+7 default and customized +10/+10) to Pending Dyeing rows even when Peach/Brush is Yes on tier 1501-5000', async () => {
+    const base = makePendingMultiColorFixture({ withYd: false });
+    const tierFixture: Fixture = {
+      ...base,
+      orderNo: '274181',
+      orders: [
+        {
+          ...base.orders[0],
+          orderNo: '274181',
+          requiredQtyKgs: 2210, // Tier 1501-5000: Knit +4/+7, Floor +7/+7, Lock +12/+12
+          yarnDate: '2027-01-07',
+          knittingItems: [{ ...base.orders[0].knittingItems![0], Color: 'Ecru', RequiredQtyKgs: 2210 }],
+          dyeingItems: [{ ...base.orders[0].dyeingItems![0], Color: 'Ecru', RequiredQtyKgs: 2210 }],
+          deliveryItems: [{ ...base.orders[0].deliveryItems![0], Color: 'Ecru', RequiredQtyKgs: 2210 }],
+        },
+      ],
+    };
+
+    page = await openGuidePage({ fixture: tierFixture, dept: 'dyeing' });
+    // Tier 1501-5000: Knit = Jan 11..Jan 18; Rule 02 All-No (+7/+7) -> Dye = Jan 18..Jan 25
+    expect(page.field('knitting', 0, 'startDate').value).toBe('2027-01-11');
+    expect(page.field('knitting', 0, 'endDate').value).toBe('2027-01-18');
+    expect(page.field('dyeing', 0, 'startDate').value).toBe('2027-01-18');
+    expect(page.field('dyeing', 0, 'endDate').value).toBe('2027-01-25');
+
+    // Setting only Peach/Brush = Yes leaves Dyeing on Rule 02 All-No (+7/+7) while Floor/Lock shift +7 more
+    await page.setYes('Peach/Brush', true, 'Ecru');
+    expect(page.field('dyeing', 0, 'startDate').value).toBe('2027-01-18');
+    expect(page.field('dyeing', 0, 'endDate').value).toBe('2027-01-25');
+    expect(page.field('deliveryFloor', 0, 'floorStartDate').value).toBe('2027-02-01');
+    expect(page.field('deliveryFloor', 0, 'floorEndDate').value).toBe('2027-02-08');
+    page.close();
+
+    // Custom All-No = 10 days configured in Plan Check List
+    page = await openGuidePage({
+      fixture: tierFixture,
+      dept: 'dyeing',
+      before: (server) => {
+        server.guides.lists.saveDirectly(STANDARD, 'admin', 10);
+      },
+    });
+    expect(page.field('dyeing', 0, 'startDate').value).toBe('2027-01-21'); // Jan 11 + 10
+    expect(page.field('dyeing', 0, 'endDate').value).toBe('2027-01-28'); // Jan 18 + 10
   });
 
   it('never overwrites already-saved plan dates even when Check Point Auto Plan has different dates', async () => {

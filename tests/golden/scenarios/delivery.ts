@@ -18,40 +18,51 @@ const dept = 'delivery';
 // through (gate03-saved-plan-exemption, step 6), so one value typed afterwards decides the save on its own.
 const CLEAR_SAVED_ROWS: Step[] = [
   { do: 'load' },
+  { do: 'set', row: 0, field: 'floorPlanType', value: '' },
   { do: 'set', row: 1, field: 'floorStartDate', value: '' },
   { do: 'set', row: 2, field: 'planType', value: '' },
   { do: 'set', row: 3, field: 'startDate', value: '' },
 ];
 
 /**
- * SAVE-11: one Delivery value alone, on a row whose Dyeing plan type is blank, refuses the save; cleared again, the
- * save goes through. Admin types it into row 4 (no saved Delivery row, editable for Admin only); a non-admin into
- * row 1, which its saved Delivery plan keeps editable (GATE-03).
+ * SAVE-11: one Delivery Floor value alone, on a row whose Dyeing plan type is blank, refuses the save; cleared again,
+ * the save goes through. Admin types it into row 4 (no saved Delivery row, editable for Admin only); a non-admin into
+ * row 1, which its saved Delivery plan keeps editable (GATE-03). Lock fields also require Floor first.
  */
 function saveRefusedByOneValue(name: string, field: 'floorEndDate' | 'endDate' | 'startDate', value: string, label: string): Scenario[] {
   return forRoles((role, isAdmin) => {
     const row = isAdmin ? 4 : 1;
+    const isLock = field === 'startDate' || field === 'endDate';
     return {
       name,
       dept,
       fixture: 'deli-saved-plan',
-      rules: ['SAVE-11', 'SAVE-16', 'SAVE-17'],
-      note: `A ${label} alone counts as Delivery input: rows 1-3 are cleared, then row ${row} gets only a ${label}, and the save is refused while the Dyeing plan type is blank. Cleared again, the save goes through.`,
-      steps: [
-        ...CLEAR_SAVED_ROWS,
-        { do: 'set', row, field, value },
-        { do: 'save' },
-        { do: 'set', row, field, value: '' },
-        { do: 'save' },
-      ],
-      expect: [
-        { step: 5, field: [row, field], value, disabled: false },
-        { step: 6, toast: T.saveDyeTypeMandatory },
-        { step: 6, saved: false },
-        { step: 8, saved: true },
-        { step: 8, toast: T.saved('SYN-L4') },
-        { step: 8, body: { item: row, key: field, equals: '' } },
-      ],
+      rules: isLock ? ['SEQ-01'] : ['SAVE-11', 'SAVE-16', 'SAVE-17'],
+      note: isLock
+        ? `A ${label} on Delivery Plan (Lock) without Delivery Plan (Floor) dates is refused immediately on change (Floor -> Lock sequence).`
+        : `A ${label} alone counts as Delivery input: rows 0-3 are cleared, then row ${row} gets only a ${label}, and the save is refused while the Dyeing plan type is blank. Cleared again, the save goes through.`,
+      steps: isLock
+        ? [...CLEAR_SAVED_ROWS, { do: 'set', row, field, value }]
+        : [
+            ...CLEAR_SAVED_ROWS,
+            { do: 'set', row, field, value },
+            { do: 'save' },
+            { do: 'set', row, field, value: '' },
+            { do: 'save' },
+          ],
+      expect: isLock
+        ? [
+            { step: 6, toast: T.floorMissingForLock },
+            { step: 6, field: [row, field], value: '' },
+          ]
+        : [
+            { step: 6, field: [row, field], value, disabled: false },
+            { step: 7, toast: T.saveDyeTypeMandatory },
+            { step: 7, saved: false },
+            { step: 9, saved: true },
+            { step: 9, toast: T.saved('SYN-L4') },
+            { step: 9, body: { item: row, key: field, equals: '' } },
+          ],
     };
   });
 }
@@ -61,14 +72,14 @@ export const deliveryScenarios: Scenario[] = [
     name: 'load',
     dept,
     fixture: 'deli-basic',
-    rules: ['GATE-03', 'GATE-04', 'GATE-05', 'GATE-06', 'GATE-08', 'AUTO-07', 'MATCH-03'],
+    rules: ['GATE-03', 'GATE-04', 'GATE-05', 'GATE-06', 'GATE-08', 'AUTO-07', 'MATCH-03', 'SEQ-03'],
     steps: [{ do: 'load' }],
     expect: [
       { step: 1, field: [1, 'floorStartDate'], value: '2026-10-24' },
-      { step: 1, field: [1, 'floorEndDate'], value: '2026-11-02', min: '2026-10-24' },
+      { step: 1, field: [1, 'floorEndDate'], value: '2026-11-02', min: '2026-10-26' },
       { step: 1, field: [1, 'floorPlanType'], value: 'Tentative' },
       { step: 1, field: [5, 'floorStartDate'], value: '2026-10-27', disabled: false },
-      { step: 1, field: [4, 'floorPlanType'], value: 'Tentative' },
+      { step: 1, field: [4, 'floorPlanType'], value: '' },
       { step: 1, field: [4, 'floorStartDate'], value: '', disabled: false },
       { step: 1, field: [4, 'startDate'], disabled: true, title: T.dyeMissing },
       { step: 1, field: [2, 'floorStartDate'], disabled: !isAdmin, title: isAdmin ? null : T.dyeTypeMandatory },
@@ -87,8 +98,8 @@ export const deliveryScenarios: Scenario[] = [
     name: 'floor-copy-down-and-save04',
     dept,
     fixture: 'deli-basic',
-    rules: ['CAS-01', 'SAVE-04', 'GATE-08'],
-    note: 'Row-0 Floor values are copied into every row (locked rows too); a Floor Confirm has no rule; Floor End before Floor Start is refused only at save.',
+    rules: ['CAS-01', 'GATE-08', 'SEQ-05', 'SAVE-11'],
+    note: 'Row-0 Floor Start copies down where valid (skipping Dyeing-missing rows 2/3/4); Floor Confirm on row 0 stops on row 1 (Dyeing Tentative); invalid Floor End keeps previous valid End, and Save stops at Row 2 (Dyeing blank) or succeeds if untouched.',
     steps: [
       { do: 'load' },
       { do: 'set', row: 0, field: 'floorStartDate', value: '2026-10-22' },
@@ -99,20 +110,20 @@ export const deliveryScenarios: Scenario[] = [
     expect: [
       { step: 2, field: [2, 'floorStartDate'], value: '2026-10-22' },
       { step: 2, field: [7, 'floorStartDate'], value: '2026-10-22' },
-      { step: 3, field: [3, 'floorPlanType'], value: 'Confirm' },
-      { step: 3, noToast: true },
-      { step: 4, field: [1, 'floorEndDate'], value: '2026-10-20' },
+      { step: 3, field: [3, 'floorPlanType'], value: '' },
+      { step: 3, toast: T.floorConfirmWhenDyeTentative },
+      { step: 4, field: [1, 'floorEndDate'], value: '2026-11-02' },
       { step: 4, field: [2, 'floorEndDate'], value: '' },
-      { step: 5, toast: T.endBeforeStart },
+      { step: 5, toast: T.saveDyeTypeMandatory },
       { step: 5, saved: false },
     ],
   })),
 
-  ...forRoles((role, isAdmin) => ({
+  ...forRoles(() => ({
     name: 'chg11-plan-type-and-dates',
     dept,
     fixture: 'deli-basic',
-    rules: ['CHG-11', 'CHG-01', 'CHG-02', 'CHG-06', 'AUTO-05', 'AUTO-06', 'GATE-05'],
+    rules: ['CHG-11', 'CHG-01', 'CHG-02', 'AUTO-05', 'AUTO-06', 'GATE-05', 'SEQ-05'],
     steps: [
       { do: 'load' },
       { do: 'set', row: 1, field: 'startDate', value: '2026-10-27' },
@@ -125,16 +136,16 @@ export const deliveryScenarios: Scenario[] = [
       { do: 'set', row: 0, field: 'planType', value: 'Confirm' },
     ],
     expect: [
-      { step: 3, toast: T.startAfterEnd },
+      { step: 3, toast: T.endBeforeStartOnChange },
       { step: 3, field: [1, 'endDate'], value: '' },
-      { step: 5, toast: T.dyeTentativeOrBlank },
+      { step: 5, toast: T.floorTentativeLockConfirm },
       { step: 5, field: [1, 'planType'], value: '' },
       { step: 6, field: [1, 'planType'], value: 'Tentative' },
       { step: 7, toast: T.startAfterEnd },
-      { step: 7, field: [1, 'startDate'], value: '' },
-      { step: 8, toast: T.datesRequired },
-      { step: 8, field: [1, 'planType'], value: '' },
-      { step: 9, field: [0, 'planType'], value: 'Confirm', disabled: !isAdmin },
+      { step: 7, field: [1, 'startDate'], value: '2026-10-27' },
+      { step: 8, toast: T.endBeforeStartOnChange },
+      { step: 8, field: [1, 'planType'], value: 'Tentative' },
+      { step: 9, field: [0, 'planType'], value: 'Tentative', disabled: false },
       { step: 9, field: [5, 'planType'], value: 'Confirm' },
       { step: 9, field: [6, 'planType'], value: '' },
     ],
@@ -144,10 +155,10 @@ export const deliveryScenarios: Scenario[] = [
     name: 'save11-12-then-saved',
     dept,
     fixture: 'deli-basic',
-    rules: isAdmin ? ['SAVE-11', 'SAVE-12', 'AUTO-07', 'SAVE-16', 'SAVE-17'] : ['SAVE-11', 'SAVE-12', 'CAS-01', 'SAVE-16', 'SAVE-17'],
+    rules: isAdmin ? ['SAVE-11', 'CAS-01', 'SAVE-16', 'SAVE-17', 'SEQ-04', 'SEQ-07'] : ['SAVE-11', 'CAS-01', 'SEQ-04', 'SEQ-07'],
     note: isAdmin
-      ? 'Admin types Floor dates where the Dyeing type is blank (SAVE-11) or the Dyeing dates are missing (SAVE-12); the final save stores the Floor defaults nobody touched.'
-      : 'A non-admin reaches the locked rows through the Row-1 copy-down (SAVE-11); clearing it clears the Floor defaults of every row before the save.',
+      ? 'Admin types Floor dates on row 2 (blank Dyeing type: saved fails at SAVE-11); row 4 (missing Dyeing) is blocked immediately on change, so clearing row 2 lets the final save succeed.'
+      : 'Planner copies row 0 Floor Start into row 2 (blank Dyeing type: SAVE-11); clearing row 0 is blocked while row 0 has Lock dates, so row 2 stays flagged on save.',
     steps: isAdmin
       ? [
           { do: 'load' },
@@ -169,17 +180,26 @@ export const deliveryScenarios: Scenario[] = [
           { do: 'set', row: 4, field: 'floorStartDate', value: '' },
           { do: 'save' },
         ],
-    expect: [
-      { step: 3, toast: T.saveDyeTypeMandatory },
-      { step: 3, saved: false },
-      { step: 6, toast: T.saveDyeMissing },
-      { step: 6, saved: false },
-      { step: 8, saved: true },
-      { step: 8, toast: T.saved('SYN-L1') },
-      { step: 8, body: { item: 4, key: 'floorPlanType', equals: 'Tentative' } },
-      { step: 8, body: { item: 1, key: 'floorEndDate', equals: '2026-11-02' } },
-      { step: 8, body: { item: 1, key: 'floorStartDate', equals: isAdmin ? '2026-10-24' : '' } },
-    ],
+    expect: isAdmin
+      ? [
+          { step: 3, toast: T.saveDyeTypeMandatory },
+          { step: 3, saved: false },
+          { step: 5, toast: T.deliMissingDye },
+          { step: 6, saved: true },
+          { step: 8, saved: true },
+          { step: 8, toast: T.saved('SYN-L1') },
+          { step: 8, body: { item: 4, key: 'floorPlanType', equals: '' } },
+          { step: 8, body: { item: 1, key: 'floorEndDate', equals: '2026-11-02' } },
+          { step: 8, body: { item: 1, key: 'floorStartDate', equals: '2026-10-24' } },
+        ]
+      : [
+          { step: 3, toast: T.saveDyeTypeMandatory },
+          { step: 3, saved: false },
+          { step: 6, toast: T.saveDyeTypeMandatory },
+          { step: 6, saved: false },
+          { step: 8, toast: T.saveDyeTypeMandatory },
+          { step: 8, saved: false },
+        ],
   })),
 
   ...forRoles((role, isAdmin) => ({
@@ -199,19 +219,20 @@ export const deliveryScenarios: Scenario[] = [
     name: 'save13-14-legacy-rows',
     dept,
     fixture: 'deli-legacy',
-    rules: ['SAVE-13', 'SAVE-14'],
+    rules: ['SAVE-13', 'SAVE-14', 'SEQ-01', 'SEQ-02'],
     steps: [
       { do: 'load' },
       { do: 'save' },
-      { do: 'set', row: 1, field: 'startDate', value: '2026-10-18' },
+      { do: 'set', row: 1, field: 'startDate', value: '2026-10-24' },
+      { do: 'set', row: 2, field: 'startDate', value: '2026-10-25' },
       { do: 'save' },
-      { do: 'set', row: 2, field: 'endDate', value: '2026-10-30' },
+      { do: 'set', row: 2, field: 'endDate', value: '2026-11-03' },
       { do: 'save' },
     ],
     expect: [
-      { step: 2, toast: T.saveDeliStartBeforeDye },
-      { step: 4, toast: T.saveDeliEndBeforeDye },
-      { step: 6, saved: true },
+      { step: 2, toast: T.saveFloorStartAfterLock },
+      { step: 5, toast: T.saveFloorEndAfterLock },
+      { step: 7, saved: true },
     ],
   })),
 
@@ -239,13 +260,14 @@ export const deliveryScenarios: Scenario[] = [
     name: 'gate03-saved-plan-exemption',
     dept,
     fixture: 'deli-saved-plan',
-    rules: ['GATE-03', 'SAVE-11', 'SAVE-16', 'SAVE-17'],
+    rules: ['GATE-03', 'SAVE-05', 'SAVE-16', 'SAVE-17'],
     note: isAdmin
-      ? 'Admin edits every row, whatever the Dyeing plan type. The save is refused while a row has Delivery input other than a Floor plan type (SAVE-11); once rows 1-3 are cleared it goes through.'
-      : 'With a blank Dyeing plan type only a saved Delivery plan keeps a row editable for a non-admin, and any ONE of Floor plan type, Floor start, plan type or start is enough (rows 0-3); row 4, without one, is locked. Rows 1-3 are cleared and saved: their saved plan is then empty, so they lock too.',
+      ? 'Admin edits every row, whatever the Dyeing plan type. Row 0 has Floor Tentative without dates (SAVE-05); once rows 0-3 are cleared the save goes through.'
+      : 'With a blank Dyeing plan type only a saved Delivery plan keeps a row editable for a non-admin, and any ONE of Floor plan type, Floor start, plan type or start is enough (rows 0-3); row 4, without one, is locked. Rows 0-3 are cleared and saved: their saved plan is then empty, so they lock too.',
     steps: [
       { do: 'load' },
       { do: 'save' },
+      { do: 'set', row: 0, field: 'floorPlanType', value: '' },
       { do: 'set', row: 1, field: 'floorStartDate', value: '' },
       { do: 'set', row: 2, field: 'planType', value: '' },
       { do: 'set', row: 3, field: 'startDate', value: '' },
@@ -263,17 +285,17 @@ export const deliveryScenarios: Scenario[] = [
       { step: 1, field: [4, 'floorStartDate'], disabled: !isAdmin, title: isAdmin ? null : T.dyeTypeMandatory },
       { step: 1, field: [4, 'startDate'], disabled: !isAdmin, title: isAdmin ? null : T.dyeTypeMandatory },
       { step: 1, cell: [0, 15], text: '-' },
-      { step: 2, toast: T.saveDyeTypeMandatory },
+      { step: 2, toast: T.typeWithoutDates },
       { step: 2, saved: false },
-      { step: 6, saved: true },
-      { step: 6, toast: T.saved('SYN-L4') },
-      { step: 6, body: { item: 0, key: 'floorPlanType', equals: 'Tentative' } },
-      { step: 6, body: { item: 1, key: 'floorStartDate', equals: '' } },
-      { step: 6, body: { item: 2, key: 'planType', equals: '' } },
-      { step: 6, body: { item: 3, key: 'startDate', equals: '' } },
-      { step: 6, field: [0, 'floorPlanType'], value: 'Tentative', disabled: false },
-      { step: 6, field: [1, 'floorStartDate'], disabled: !isAdmin },
-      { step: 6, field: [3, 'startDate'], disabled: !isAdmin },
+      { step: 7, saved: true },
+      { step: 7, toast: T.saved('SYN-L4') },
+      { step: 7, body: { item: 0, key: 'floorPlanType', equals: '' } },
+      { step: 7, body: { item: 1, key: 'floorStartDate', equals: '' } },
+      { step: 7, body: { item: 2, key: 'planType', equals: '' } },
+      { step: 7, body: { item: 3, key: 'startDate', equals: '' } },
+      { step: 7, field: [0, 'floorPlanType'], value: '', disabled: !isAdmin },
+      { step: 7, field: [1, 'floorStartDate'], disabled: !isAdmin },
+      { step: 7, field: [3, 'startDate'], disabled: !isAdmin },
     ],
   })),
 
@@ -285,10 +307,10 @@ export const deliveryScenarios: Scenario[] = [
     name: 'legacy-dash-dyeing-plan',
     dept,
     fixture: 'legacy-placeholders',
-    rules: ['GATE-03', 'GATE-04', 'CHG-11', 'SAVE-11'],
+    rules: ['GATE-03', 'GATE-04', 'SAVE-11', 'SEQ-05'],
     note: isAdmin
-      ? "A Dyeing start of '-' counts as missing: row 1's Start/End/Plan Type stay locked for Admin too. A Dyeing plan type of '-' counts as blank: row 2's Confirm is refused, and so is its save."
-      : "A Dyeing plan type of '-' counts as blank: row 1 (no saved Delivery plan) is locked for a non-admin. Row 2 stays editable through its saved Delivery plan, but its Confirm is refused, and so is its save.",
+      ? "A Dyeing start of '-' counts as missing: row 1's Start/End/Plan Type stay locked for Admin too. Floor Tentative blocks Lock Confirm; a Dyeing plan type of '-' stops the save."
+      : "A Dyeing plan type of '-' counts as blank: row 1 is locked for a non-admin. Row 2 stays editable through its saved Delivery plan, Floor Tentative blocks Lock Confirm, and the save stops at SAVE-11.",
     steps: [{ do: 'load' }, { do: 'set', row: 2, field: 'planType', value: 'Confirm' }, { do: 'save' }],
     expect: [
       { step: 1, field: [1, 'floorStartDate'], value: '', disabled: !isAdmin, title: isAdmin ? null : T.dyeTypeMandatory },
@@ -298,8 +320,8 @@ export const deliveryScenarios: Scenario[] = [
       { step: 1, cell: [1, 13], text: '—' },
       { step: 1, cell: [1, 15], text: '-' },
       { step: 1, cell: [2, 15], text: '-' },
-      { step: 2, toast: T.dyeTentativeOrBlank },
-      { step: 2, field: [2, 'planType'], value: '' },
+      { step: 2, toast: T.floorTentativeLockConfirm },
+      { step: 2, field: [2, 'planType'], value: 'Tentative' },
       { step: 3, toast: T.saveDyeTypeMandatory },
       { step: 3, saved: false },
     ],
@@ -334,15 +356,13 @@ export const deliveryScenarios: Scenario[] = [
     name: 'save13-14-equal-dates',
     dept,
     fixture: 'deli-equal-dates',
-    rules: ['SAVE-13', 'SAVE-14', 'SAVE-16', 'SAVE-17'],
-    note: 'Whole days are compared, and a Delivery date equal to its Dyeing date is allowed. Row 0, saved exactly on its Dyeing dates, passes every save. Row 1 gets dates one day before its Dyeing dates (no check on change): the save is refused, first for the Start, then, with the Start equal, for the End; with both equal it goes through.',
+    rules: ['SAVE-16', 'SAVE-17', 'SEQ-01', 'SEQ-02'],
+    note: 'Whole days are compared, and Delivery Floor/Lock dates equal to preceding dates are allowed. Row 0 matches Dyeing and Floor boundaries. Row 1 rejects dates before Floor (10-17..10-26) immediately on change; setting equal to Floor succeeds and saves.',
     steps: [
       { do: 'load' },
       { do: 'set', row: 1, field: 'startDate', value: '2026-10-16' },
       { do: 'set', row: 1, field: 'endDate', value: '2026-10-25' },
-      { do: 'save' },
       { do: 'set', row: 1, field: 'startDate', value: '2026-10-17' },
-      { do: 'save' },
       { do: 'set', row: 1, field: 'endDate', value: '2026-10-26' },
       { do: 'save' },
     ],
@@ -352,23 +372,19 @@ export const deliveryScenarios: Scenario[] = [
       { step: 1, field: [1, 'endDate'], value: '2026-11-06', disabled: false },
       { step: 1, cell: [1, 13], text: '17-Oct-2026' },
       { step: 1, cell: [1, 14], text: '26-Oct-2026' },
-      { step: 2, noToast: true },
-      { step: 2, field: [1, 'startDate'], value: '2026-10-16' },
-      { step: 3, noToast: true },
-      { step: 3, field: [1, 'endDate'], value: '2026-10-25' },
-      { step: 4, toast: T.saveDeliStartBeforeDye },
-      { step: 4, saved: false },
+      { step: 2, field: [1, 'startDate'], value: '2026-10-27' },
+      { step: 3, toast: T.endBeforeStartOnChange },
+      { step: 3, field: [1, 'endDate'], value: '2026-11-06' },
+      { step: 4, noToast: true },
+      { step: 4, field: [1, 'startDate'], value: '2026-10-17' },
       { step: 5, noToast: true },
-      { step: 5, field: [1, 'startDate'], value: '2026-10-17' },
-      { step: 6, toast: T.saveDeliEndBeforeDye },
-      { step: 6, saved: false },
-      { step: 7, field: [1, 'endDate'], value: '2026-10-26' },
-      { step: 8, saved: true },
-      { step: 8, toast: T.saved('SYN-L5') },
-      { step: 8, body: { item: 0, key: 'startDate', equals: '2026-10-16' } },
-      { step: 8, body: { item: 0, key: 'endDate', equals: '2026-10-25' } },
-      { step: 8, body: { item: 1, key: 'startDate', equals: '2026-10-17' } },
-      { step: 8, body: { item: 1, key: 'endDate', equals: '2026-10-26' } },
+      { step: 5, field: [1, 'endDate'], value: '2026-10-26' },
+      { step: 6, saved: true },
+      { step: 6, toast: T.saved('SYN-L5') },
+      { step: 6, body: { item: 0, key: 'startDate', equals: '2026-10-16' } },
+      { step: 6, body: { item: 0, key: 'endDate', equals: '2026-10-25' } },
+      { step: 6, body: { item: 1, key: 'startDate', equals: '2026-10-17' } },
+      { step: 6, body: { item: 1, key: 'endDate', equals: '2026-10-26' } },
     ],
   })),
 ];

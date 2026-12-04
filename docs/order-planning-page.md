@@ -22,7 +22,8 @@ follows, referred to here as D1-D8.
 | `src/features/planning/order-page/components/DeptPlanSection.tsx` | Today's table card of one department (moved from the old page), rows memoised (`DeptPlanRow`) |
 | `src/features/planning/order-page/components/DeptPlanRow.tsx` | One memoised item row of `DeptPlanSection` (moved verbatim out of it), with its props comparison |
 | `src/features/planning/lib/order-plan-logic.ts` | Today's pure helpers, moved verbatim: `buildMergedItems`, `formatPlanPayload`, `findUpstreamPlans`, `ydKnitPlan`, `readIsAdminRole`, ... |
-| `src/features/planning/lib/dept-plan-logic.ts` | `createDeptPlanLogic(ctx)`: today's validators (`validateForSave`, `confirmCompletion`) and 10 edit handlers, moved verbatim |
+| `src/features/planning/lib/dept-plan-logic.ts` | `createDeptPlanLogic(ctx)`: validators (`validateForSave`, `confirmCompletion`), 10 edit handlers, and sequential rule calls |
+| `src/features/planning/lib/plan-sequence.ts` | 5-stage Departmental Planning Sequence (`knitting -> yd -> dyeing -> deliveryFloor -> deliveryLock`), calendar `min`/`max` bounds (`getStageBounds`), on-change and save-time Rules 2.1–2.4 |
 | `src/features/planning/order-page/lib/order-page-model.ts` | Sections, edit rights, the page state and its reducer, what a save sends (`rowsForSave`, and `rowsOnRead` for "Save mine anyway") |
 | `src/features/planning/order-page/lib/plan-extras.ts` | US-11 extra dates (`planExtras`): merge into rows, the `extras` of a save, the day columns (`dayDiff`, `yarnToKnitStart`) |
 | `src/features/planning/order-page/lib/order-page-save.ts` | Save Data planner (checks, SAVE-02 overlay, Completed prompts), the `save-plans` request, `SavePlansError` |
@@ -259,10 +260,10 @@ What a save of one delivery group sends (`rowsForSave`, D3):
 
 Save Data (`order-page-save.ts`, D5):
 
-1. **Checks.** Each department's unchanged `validateForSave` runs downstream first (delivery, finishing, dyeing,
-   knitting, yd). Every check reads the saved plan, with one exception: the downstream-Confirm check (SAVE-02) sees the
-   saved plan overlaid with the downstream rows of the same save (`planDataForValidation`). Save Data therefore equals
-   today's single saves made downstream first.
+1. **Checks.** Each department's `validateForSave` runs downstream first (delivery, finishing, dyeing,
+   knitting, yd). Checks use `sequentialPlanDataForValidation`, which overlays the
+   saved plan with the other dirty sections included in the same `Save Data` request
+   (covering Departmental Planning Sequence Rules 2.1–2.4 and `SAVE-02` downstream Confirm checks).
 2. **First failure.** Today's toast. The failing section is shown (unhidden), ringed (`ring-2 ring-error`, until that
    department is edited again) and scrolled into view. Nothing is sent.
 3. **Completed prompts.** Today's `window.confirm` once per department whose status is Completed, in pipeline order.
@@ -305,10 +306,18 @@ substitutions that split `handleSavePlanning` into `validateForSave(): boolean` 
 
 Rules for future changes:
 
-- Do not edit `dept-plan-logic.ts` or `order-plan-logic.ts` to make the page work. Adapt the page around them.
-- Cross-department inputs always come from the saved `planData`. The only overlay is SAVE-02 in Save Data.
-- If a rule really has to change, it changes for V2 users too (same records). Change it on purpose, then re-record the
-  golden master (see below).
+- Do not edit `dept-plan-logic.ts` or `order-plan-logic.ts` lightly; adapt the page around them and keep shared sequential rules inside `plan-sequence.ts` (mirrored on the server in `src/utils/plan-sequence-validation.ts`).
+- Cross-department inputs for separate sections follow D1 (reading saved `planData`) on screen while intra-delivery Floor↔Lock calendar bounds in `DeptPlanRow.tsx` read `sameDeptRows` live, and `Save Data` uses `sequentialPlanDataForValidation`.
+- If a rule changes intentionally (e.g., Departmental Planning Sequence Rules 2.1–2.4), update both Client and Server validators and re-record the golden master with audited diffs.
+
+### Departmental Planning Sequence & Common Validation Rules (Rules 2.1–2.4)
+
+Implemented across `src/features/planning/lib/plan-sequence.ts`, `dept-plan-logic.ts`, `DeptPlanRow.tsx`, and `order-page-save.ts`, enforced identically for all roles including **Admin**:
+
+1. **Sequence**: `Knitting Plan` -> `YD Plan` (automatically skipped if order has no `ydItems` and no saved `yd`, linking `Knitting <-> Dyeing`) -> `Dyeing Plan` -> `Delivery Plan (Floor)` -> `Delivery Plan (Lock)`. Sidebar links also follow `Knitting Plan`, `YD Plan`, `Dyeing Plan`, `Finishing Plan`, `Delivery Plan (Floor)`, `Delivery Plan (Lock)`. `Finishing Plan` remains outside the 5-stage cross-dept chain.
+2. **Date Validation (2.1) & Calendar Restrictions (2.2)**: Forward `Start Date >= Preceding Start Date` and `End Date >= Preceding End Date`; same-dept `End Date >= Start Date`. `DeptPlanRow` binds `getStageBounds` (`ownStartMin`/`Max`, `ownEndMin`/`Max`) directly to HTML `<input type="date" min max>` (passing `sameDeptRows` for live Floor↔Lock updates).
+3. **Forward Plan Type Dependencies (2.3)**: Preceding `Pending` (blank) blocks subsequent `Tentative`/`Confirm` (and requires a preceding plan before saving forward dates); preceding `Tentative` blocks subsequent `Confirm`.
+4. **Backward Modification Restrictions (2.4)**: Preceding `Start`/`End` cannot move later than or be cleared below existing forward `Start`/`End`; forward `Confirm` blocks downgrading preceding to `Pending`/`Tentative`; forward `Tentative` blocks downgrading preceding to `Pending`.
 
 ## Conflicts (409, plan D7)
 
@@ -441,7 +450,7 @@ never compiles them; `npx tsc -p tests/tsconfig.json` type-checks them.
 | Folder | What |
 |---|---|
 | `tests/golden/` | Golden master of the order page (today's behaviour, rule by rule) |
-| `tests/c2/` | The universal page itself: `layout`, `saving`, `save-logic`, `conflict`, `guard`, `backup`, `carryover`, `rights` (plan T6, T7), `lost-update` (someone else's save racing with this page's unsaved work, "Save mine anyway", keep-newest) and `forced` ("Save mine anyway" as a one-shot save rebased on a fresh read: failed, refused and cancelled forced saves, a change between the read and the save, added and removed items, the Completed prompt) |
+| `tests/c2/` | The universal page itself: `layout`, `saving`, `save-logic`, `conflict`, `guard`, `backup`, `carryover`, `rights` (plan T6, T7), `sequence-validation` (5-stage Rules 2.1–2.4 & calendar bounds), `lost-update` (someone else's save racing with this page's unsaved work, "Save mine anyway", keep-newest) and `forced` ("Save mine anyway" as a one-shot save rebased on a fresh read: failed, refused and cancelled forced saves, a change between the read and the save, added and removed items, the Completed prompt) |
 | `tests/c34/` | The Planning Guide card on the page (`guide-on-page`), and with the conflict alert, guard and backup (`guide-c2b`) |
 | `tests/plan-guide/` | Guide dates and lead (three time zones, server parity vectors) and the card on its own |
 | `tests/plan-check-list/` | The Plan Check List page, its data module and its menu permission |

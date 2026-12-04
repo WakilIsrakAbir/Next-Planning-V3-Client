@@ -2,6 +2,7 @@
 export const T = {
   // field-change checks
   startAfterEnd: 'Start Date cannot be greater than End Date!',
+  endBeforeStartOnChange: 'End Date cannot be earlier than Start Date!',
   knitBlank: 'Cannot set Dyeing plan because Knitting plan is blank!',
   dyeStartBeforeKnit: 'Dyeing Start Date cannot be less than Knitting Start Date!',
   dyeEndBeforeKnit: 'Dyeing End Date cannot be less than Knitting End Date!',
@@ -10,6 +11,24 @@ export const T = {
   knitTentative: 'Cannot confirm Dyeing when Knitting is Tentative.',
   finalConfNo: "Cannot confirm Dyeing because Final Confirmation is 'No'.",
   dyeTentativeOrBlank: 'Cannot confirm Delivery when Dyeing is Tentative or blank.',
+  knitStartBeforeYarn: 'Knitting Start Date cannot be less than Yarn Date!',
+  floorConfirmWhenDyeTentative: 'Cannot confirm Delivery Plan (Floor) when Dyeing is Tentative.',
+  floorTentativeLockConfirm:
+    'Delivery Plan (Floor) Plan Type is Tentative. Cannot change Delivery Plan (Lock) Plan Type to Confirm.',
+  deliMissingDye: 'Cannot set Delivery Plan (Floor) because Dyeing Plan is missing!',
+  floorMissingForLock: 'Cannot set Delivery Plan (Lock) because Delivery Plan (Floor) is blank!',
+  saveFloorConfirmBlocksDye:
+    'Save failed: Delivery Plan (Floor) Plan Type is Confirm. Dyeing Plan Plan Type cannot be Tentative.',
+  saveLockStartBeforeFloor:
+    'Save failed: Delivery Plan (Lock) Start Date cannot be earlier than Delivery Plan (Floor) Start Date!',
+  saveFloorStartAfterLock:
+    'Save failed: Delivery Plan (Floor) Start Date cannot be later than Delivery Plan (Lock) Start Date!',
+  saveFloorEndAfterLock:
+    'Save failed: Delivery Plan (Floor) End Date cannot be later than Delivery Plan (Lock) End Date!',
+  saveLockEndBeforeFloor:
+    'Save failed: Delivery Plan (Lock) End Date cannot be earlier than Delivery Plan (Floor) End Date!',
+  saveDyeConfirmBlocksKnitTentative:
+    'Save failed: Dyeing Plan Plan Type is Confirm. Knitting Plan Plan Type cannot be Tentative.',
   // save checks
   noItems: 'No fabric items to save! Please upload department data first.',
   adminOnlyConfirm: 'Save failed: Only Admin can change a Confirmed plan!',

@@ -4,8 +4,8 @@
   "dept": "knitting",
   "role": "admin",
   "orderNo": "SYN-GK",
-  "rules": ["SAVE-05","AUTO-03","CHG-01","CHG-02","CAS-01","SAVE-03","AUTO-06","SAVE-15","SAVE-16","SAVE-17","STAT-01","GATE-06","GATE-07","GATE-08","MATCH-01"],
-  "note": "Row 2 was saved Tentative without an end date; the Row-1 copy-down moves every row; Completed is cancelled once (back to the saved 'On Process'), then confirmed; a Completed order is saved again.",
+  "rules": ["SAVE-05","AUTO-03","CHG-01","CHG-02","CAS-01","AUTO-06","SAVE-15","SAVE-16","SAVE-17","STAT-01","GATE-06","GATE-07","GATE-08","MATCH-01"],
+  "note": "Row 2 was saved Tentative without an end date; the Row-1 copy-down moves valid rows and skips rows that would violate End >= Start; Completed is cancelled once (back to the saved 'On Process'), then confirmed; a Completed order is saved again.",
   "steps": [
     {
       "n": 1,
@@ -190,23 +190,87 @@
       "n": 6,
       "step": {"do":"set","row":1,"field":"startDate","value":"2026-10-29"},
       "events": {"toasts":["error: Start Date cannot be greater than End Date!"]},
-      "changes": {"toast":"error: Start Date cannot be greater than End Date!","table.rows[1].text[7]":"","table.rows[1].text[8]":"","table.rows[1].fields.startDate.value":"","table.rows[1].fields.endDate.min":"2026-10-01"}
+      "changes": {"toast":"error: Start Date cannot be greater than End Date!"}
     },
-    {
-      "n": 7,
-      "step": {"do":"set","row":1,"field":"startDate","value":"2026-10-20"},
-      "changes": {"toast":null,"table.rows[1].text[7]":"19","table.rows[1].text[8]":"0","table.rows[1].fields.startDate.value":"2026-10-20","table.rows[1].fields.endDate.min":"2026-10-20"}
-    },
+    {"n":7,"step":{"do":"set","row":1,"field":"startDate","value":"2026-10-20"},"changes":{"toast":null}},
     {
       "n": 8,
       "step": {"do":"set","row":0,"field":"endDate","value":"2026-10-22"},
-      "changes": {"table.rows[0].text[8]":"2","table.rows[0].fields.endDate.value":"2026-10-22","table.rows[1].text[8]":"2","table.rows[1].fields.endDate.value":"2026-10-22","table.rows[2].text[8]":"-3","table.rows[2].fields.endDate.value":"2026-10-22"}
+      "changes": {"table.rows[0].text[8]":"2","table.rows[0].fields.endDate.value":"2026-10-22","table.rows[1].text[8]":"2","table.rows[1].fields.endDate.value":"2026-10-22"}
     },
     {
       "n": 9,
       "step": {"do":"save"},
-      "events": {"toasts":["error: Save failed: End date cant be less than start date."]},
-      "changes": {"toast":"error: Save failed: End date cant be less than start date."}
+      "events": {
+        "toasts": ["success: Planning schedule successfully saved for Order #SYN-GK!"],
+        "requests": [
+          {
+            "method": "POST",
+            "url": "/api/orders/save-dates",
+            "auth": "Bearer test-token",
+            "body": {
+              "orderNo": "SYN-GK",
+              "department": "knitting",
+              "fabricItems": [
+                {
+                  "itemId": "syn-gk_red_s/j_160",
+                  "itemData": {"OrderNo":"SYN-GK","Color":"Red","FabricConstruction":"S/J","GSM":160,"RequiredQtyKgs":500,"Buyer":"Buyer North","Allowance":5,"YarnReq":525,"AllocatedQty":250,"YarnBala":275,"GreyReq":520,"KnitProd":100,"KnitBala":420,"NetReceivedQtyKgs":0,"NetDeliveryQtyKgs":0,"DeliBal":500,"RFD":0,"Slowmoving":0,"FFStock":0},
+                  "planType": "Tentative",
+                  "startDate": "2026-10-20",
+                  "endDate": "2026-10-22",
+                  "limitation": "",
+                  "remarks": "",
+                  "floorStartDate": "",
+                  "floorEndDate": "",
+                  "floorPlanType": "",
+                  "yarnDate": "2026-10-01",
+                  "yarnOkDate": "",
+                  "matchingOptionDate": "",
+                  "unit": "",
+                  "processName": ""
+                },
+                {
+                  "itemId": "syn-gk_blue_s/j_180",
+                  "itemData": {"OrderNo":"SYN-GK","Color":"Blue","FabricConstruction":"S/J","GSM":180,"RequiredQtyKgs":300,"Buyer":"Buyer North","Allowance":5,"YarnReq":315,"AllocatedQty":150,"YarnBala":165,"GreyReq":320,"KnitProd":100,"KnitBala":220,"NetReceivedQtyKgs":0,"NetDeliveryQtyKgs":0,"DeliBal":300,"RFD":0,"Slowmoving":0,"FFStock":0},
+                  "planType": "Tentative",
+                  "startDate": "2026-10-20",
+                  "endDate": "2026-10-22",
+                  "limitation": "",
+                  "remarks": "",
+                  "floorStartDate": "",
+                  "floorEndDate": "",
+                  "floorPlanType": "",
+                  "yarnDate": "2026-10-01",
+                  "yarnOkDate": "",
+                  "matchingOptionDate": "",
+                  "unit": "",
+                  "processName": ""
+                },
+                {
+                  "itemId": "syn-gk_green_rib_200",
+                  "itemData": {"OrderNo":"SYN-GK","Color":"Green","FabricConstruction":"Rib","GSM":200,"RequiredQtyKgs":200,"Buyer":"Buyer North","Allowance":5,"YarnReq":210,"AllocatedQty":100,"YarnBala":110,"GreyReq":220,"KnitProd":100,"KnitBala":120,"NetReceivedQtyKgs":0,"NetDeliveryQtyKgs":0,"DeliBal":200,"RFD":0,"Slowmoving":0,"FFStock":0},
+                  "planType": "Tentative",
+                  "startDate": "2026-10-25",
+                  "endDate": "2026-10-28",
+                  "limitation": "",
+                  "remarks": "",
+                  "floorStartDate": "",
+                  "floorEndDate": "",
+                  "floorPlanType": "",
+                  "yarnDate": "2026-10-01",
+                  "yarnOkDate": "",
+                  "matchingOptionDate": "",
+                  "unit": "",
+                  "processName": ""
+                }
+              ],
+              "orderStatus": "On Process"
+            }
+          },
+          {"method":"GET","url":"/api/orders/SYN-GK?dept=knitting","auth":"Bearer test-token"}
+        ]
+      },
+      "changes": {"toast":"success: Planning schedule successfully saved for Order #SYN-GK!"}
     },
     {
       "n": 10,
@@ -216,8 +280,8 @@
     {
       "n": 11,
       "step": {"do":"set","row":1,"field":"endDate","value":"2026-10-19"},
-      "events": {"toasts":["error: Start Date cannot be greater than End Date!"]},
-      "changes": {"toast":"error: Start Date cannot be greater than End Date!","table.rows[1].text[8]":"","table.rows[1].fields.endDate.value":""}
+      "events": {"toasts":["error: End Date cannot be earlier than Start Date!"]},
+      "changes": {"toast":"error: End Date cannot be earlier than Start Date!"}
     },
     {
       "n": 12,

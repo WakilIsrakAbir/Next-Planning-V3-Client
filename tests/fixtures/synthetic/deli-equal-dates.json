@@ -100,8 +100,8 @@
           "planType": "Tentative",
           "limitation": "",
           "remarks": "",
-          "floorStartDate": "2026-10-23",
-          "floorEndDate": "2026-11-01",
+          "floorStartDate": "2026-10-16",
+          "floorEndDate": "2026-10-25",
           "floorPlanType": "Tentative"
         },
         {
@@ -112,8 +112,8 @@
           "planType": "Tentative",
           "limitation": "",
           "remarks": "",
-          "floorStartDate": "2026-10-24",
-          "floorEndDate": "2026-11-02",
+          "floorStartDate": "2026-10-17",
+          "floorEndDate": "2026-10-26",
           "floorPlanType": "Tentative"
         }
       ],

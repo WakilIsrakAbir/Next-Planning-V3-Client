@@ -116,11 +116,11 @@ describe('Back, the arrow and the card Cancel', () => {
     const cases: Array<[string, Array<[string, number, string]>, string[]]> = [
       ['yd', [['yd', 0, 'remarks'], ['knitting', 0, 'remarks']], ['YD Plan', 'Knitting Plan']],
       ['finishing', [['finishing', 0, 'remarks'], ['dyeing', 0, 'remarks']], ['Finishing Plan', 'Dyeing Plan']],
-      ['delivery', [['deliveryLock', 0, 'remarks'], ['deliveryFloor', 0, 'floorPlanType']], ['Delivery Plan (Floor)', 'Delivery Plan (Lock)']],
+      ['delivery', [['deliveryLock', 0, 'remarks'], ['deliveryFloor', 0, 'floorEndDate']], ['Delivery Plan (Floor)', 'Delivery Plan (Lock)']],
     ];
     for (const [dept, edits, labels] of cases) {
       page = await openPage({ fixture: savedOrder(), dept, role: 'admin' });
-      for (const [key, row, name] of edits) await page.set(key, row, name, name === 'floorPlanType' ? 'Confirm' : 'x');
+      for (const [key, row, name] of edits) await page.set(key, row, name, name === 'floorEndDate' ? '2026-11-02' : 'x');
       page.answer(false);
       await page.click(button('Back'));
       expect(page.confirms).toEqual([leaveMessage(labels)]);

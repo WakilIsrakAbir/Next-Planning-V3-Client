@@ -17,7 +17,7 @@ It talks to the Next Planning V3 Server REST API.
 | Shared UI (spinners, pagination, theme)      | `src/components/ui/`                                                     |
 | App-wide React hooks                         | `src/hooks/` (`use-fit-rows`, `use-unsaved-changes`)                     |
 | App-wide helpers (API client, dates, ...)    | `src/lib/`; shared types in `src/types/`                                 |
-| Order page planning rules (golden master)    | `src/features/planning/lib/` (`order-plan-logic.ts`, `dept-plan-logic.ts`) |
+| Order page planning & sequence rules           | `src/features/planning/lib/` (`order-plan-logic.ts`, `dept-plan-logic.ts`, `plan-sequence.ts`) |
 | Batch Plan module                            | `src/features/batch/` (own layout, see [docs/batch-module.md](docs/batch-module.md)) |
 | Tests                                        | `tests/` (see [Tests](#tests))                                           |
 
@@ -56,7 +56,7 @@ src/
     auth/                    Login
     dashboard/               Dashboard
     planning/
-      lib/                   Shared by the planning pages: order-plan-logic, dept-plan-logic, planning-cache
+      lib/                   Shared by the planning pages: order-plan-logic, dept-plan-logic, plan-sequence, planning-cache
       list/                  Department plan list (DepartmentPlanningScreen)
       order-page/            Universal order page (OrderPlanningScreen, PlanSection, DeptPlanSection, DeptPlanRow, ...)
       guide/                 Checkpoint & Planning Guide card (component, hook, rules, API)
@@ -110,18 +110,18 @@ Conventions:
 department's section(s) first, then Knitting, Dyeing, Delivery Floor and Delivery Lock; YD and Finishing only on their own
 pages. Each section has its own Save; the header Save Data saves every section with unsaved changes in one
 `POST /api/orders/save-plans`, then the Planning Guide. Sections of other departments are editable by Admin only. The planning
-rules are the old page's code, moved without change and checked by the golden master. A save refused because someone else
+rules combine V2 compatibility checks with the 5-stage Departmental Planning Sequence (`Knitting -> YD -> Dyeing -> Delivery Floor -> Delivery Lock`, Rules 2.1–2.4 across dates, calendar `min`/`max`, and forward/backward Plan Types for all roles including Admin) and are verified by both `tests/c2/sequence-validation.test.tsx` and the golden master (`SEQ-01..SEQ-07`). A save refused because someone else
 changed the plan (409) shows "Load latest" / "Save mine anyway"; unsaved work is guarded and backed up in sessionStorage.
 
 Code: `src/features/planning/order-page/` (`components/OrderPlanningScreen.tsx`, `PlanSection.tsx`, `DeptPlanSection.tsx`,
 `DeptPlanRow.tsx`, `OrderGeneralInfo.tsx`; `lib/order-page-*.ts`) and `src/features/planning/lib/` (`order-plan-logic.ts`,
-`dept-plan-logic.ts`, `planning-cache.ts`). See
+`dept-plan-logic.ts`, `plan-sequence.ts`, `planning-cache.ts`). See
 [docs/order-planning-page.md](docs/order-planning-page.md).
 
 - **Check Point & Auto Plan Guide** (`src/features/planning/guide/`: `components/PlanningGuideCard.tsx`,
   `hooks/use-planning-guide.ts`, `lib/plan-guide.ts`, `lib/plan-guide-api.ts`) & `order-page/lib/auto-plan-fill.ts`: per Booking Color, editable Yarn Date and Yes/No Check Point criteria computing live Auto Plan dates (Rules 01.1–05 with Qty Setup & Check Point Setup, including Rule 02 All-No Start & End days fallback, default +7/+7d). Auto-fills Pending YD, Knitting, Dyeing, Delivery Floor & Lock rows with Plan Type kept at Select, and exempts Knit-YD Post colors from Knitting `Start >= Yarn Date` checks.
 - **Plan Check List & Qty Setup** (`/management/plan-check-list`; `PlanCheckListScreen.tsx`, `QtySetupPanel.tsx`,
-  `lib/plan-check-list.ts`, `lib/qty-setup.ts`, `lib/setting-store.ts`): tabbed setup for Check Point criteria (including the *If Check Point all Criteria is No — Start & End (days)* Rule 02 column) and Booking Qty (kg) tier offsets (edited by Admin or users with `menus.dataManagement.planCheckList`), with `Add`, `Reset to Standard`, `Save Changes`, `409` reload recovery, and shared client caching.
+  `lib/plan-check-list.ts`, `lib/qty-setup.ts`, `lib/setting-store.ts`): tabbed setup for Check Point criteria (including the synchronized per-row *If Check Point all Criteria is No — Start & End (days)* column with `Rule 02` footer) and Booking Qty (kg) tier offsets (edited by Admin or users with `menus.dataManagement.planCheckList`), with `Add`, `Reset to Standard`, `Save Changes`, `409` reload recovery, and shared client caching.
 - **Leave guard** (`src/lib/unsaved-changes.ts`, hook `src/hooks/use-unsaved-changes.ts`): pages register their unsaved work; Sidebar links, Sign Out, the order
   page's Back and closing the tab then ask first ("Unsaved changes in: ... Leave without saving?").
 
@@ -147,7 +147,7 @@ type-checks them. `vitest.config.ts` sets `TZ=Asia/Dhaka` and `NEXT_PUBLIC_API_U
     `mongodb://127.0.0.1:27099`). Without them that suite is skipped.
   - `GOLDEN_RECORD=1 npx vitest run tests/golden` re-records (and rewrites `RULES.md`). Re-record only for a deliberate rule
     change agreed with the users (V2 shares the data), never to make a refactor pass, and review the JSON diff first.
-- `tests/c2` and `tests/c34`: the universal order page and the Planning Guide card on it; `tests/plan-guide`,
+- `tests/c2` and `tests/c34`: the universal order page (`sequence-validation.test.tsx` for Rules 2.1–2.4, concurrency, guard, backup) and the Planning Guide card on it; `tests/plan-guide`,
   `tests/plan-check-list` and `tests/unsaved`: the guide logic and card, the Plan Check List page, the leave guard.
 
 Details: [docs/order-planning-page.md](docs/order-planning-page.md#tests). Batch Plan module:

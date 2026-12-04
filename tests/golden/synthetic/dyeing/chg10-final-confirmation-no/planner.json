@@ -5,7 +5,7 @@
   "role": "planner",
   "orderNo": "SYN-D2",
   "rules": ["CHG-10","AUTO-05","CAS-01","SAVE-08"],
-  "note": "Final Confirmation 'No': Confirm is refused, and a row-0 date copied into the saved Confirm row drops it. The copy also fills rows that are locked on screen.",
+  "note": "Final Confirmation 'No': Confirm is refused (keeping Tentative on row 0), and a row-0 date copied into the saved Confirm row 5 drops Confirm while skipping rows whose Knitting Plan is blank (rows 3 and 6).",
   "steps": [
     {
       "n": 1,
@@ -127,7 +127,7 @@
                 },
                 "ldPlanDate": {"value":"","disabled":false,"title":null},
                 "actualLdDate": {"value":"","disabled":false,"title":null},
-                "startDate": {"value":"2026-10-16","disabled":false,"title":null},
+                "startDate": {"value":"2026-10-16","disabled":false,"title":null,"min":"2026-10-05"},
                 "endDate": {"value":"2026-10-25","disabled":false,"title":null,"min":"2026-10-16"},
                 "planType": {"value":"Tentative","disabled":false,"title":null},
                 "limitation": {"value":"DL-red","disabled":false,"title":null},
@@ -147,8 +147,8 @@
                 },
                 "ldPlanDate": {"value":"","disabled":false,"title":null},
                 "actualLdDate": {"value":"","disabled":false,"title":null},
-                "startDate": {"value":"","disabled":false,"title":null},
-                "endDate": {"value":"","disabled":false,"title":null},
+                "startDate": {"value":"","disabled":false,"title":null,"min":"2026-10-06"},
+                "endDate": {"value":"","disabled":false,"title":null,"min":"2026-10-16"},
                 "planType": {"value":"","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
                 "remarks": {"value":"","disabled":false,"title":null}
@@ -207,7 +207,7 @@
                 },
                 "ldPlanDate": {"value":"","disabled":false,"title":null},
                 "actualLdDate": {"value":"","disabled":false,"title":null},
-                "startDate": {"value":"2026-10-18","disabled":false,"title":null},
+                "startDate": {"value":"2026-10-18","disabled":false,"title":null,"min":"2026-10-07"},
                 "endDate": {"value":"","disabled":false,"title":null,"min":"2026-10-18"},
                 "planType": {"value":"","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
@@ -227,7 +227,7 @@
                 },
                 "ldPlanDate": {"value":"","disabled":false,"title":null},
                 "actualLdDate": {"value":"","disabled":false,"title":null},
-                "startDate": {"value":"2026-10-20","disabled":true,"title":"Only Admin can modify Confirmed plan","greyed":true},
+                "startDate": {"value":"2026-10-20","disabled":true,"title":"Only Admin can modify Confirmed plan","min":"2026-10-08","greyed":true},
                 "endDate": {"value":"2026-10-28","disabled":true,"title":"Only Admin can modify Confirmed plan","min":"2026-10-20","greyed":true},
                 "planType": {"value":"Confirm","disabled":true,"title":"Only Admin can modify Confirmed plan","greyed":true},
                 "limitation": {"value":"","disabled":false,"title":null},
@@ -270,13 +270,13 @@
       "n": 2,
       "step": {"do":"set","row":0,"field":"planType","value":"Confirm"},
       "events": {"toasts":["error: Cannot confirm Dyeing because Final Confirmation is 'No'."]},
-      "changes": {"toast":"error: Cannot confirm Dyeing because Final Confirmation is 'No'.","table.rows[0].fields.planType.value":""}
+      "changes": {"toast":"error: Cannot confirm Dyeing because Final Confirmation is 'No'."}
     },
     {
       "n": 3,
       "step": {"do":"set","row":0,"field":"startDate","value":"2026-10-17"},
       "events": {"toasts":["error: Cannot confirm Dyeing because Final Confirmation is 'No'."]},
-      "changes": {"table.rows[0].text[10]":"8","table.rows[0].fields.startDate.value":"2026-10-17","table.rows[0].fields.endDate.min":"2026-10-17","table.rows[1].fields.startDate.value":"2026-10-17","table.rows[1].fields.endDate.min":"2026-10-17","table.rows[2].text[10]":"10","table.rows[2].fields.startDate.value":"2026-10-17","table.rows[2].fields.endDate.min":"2026-10-17","table.rows[3].fields.startDate.value":"2026-10-17","table.rows[3].fields.endDate.min":"2026-10-17","table.rows[4].fields.startDate.value":"2026-10-17","table.rows[4].fields.endDate.min":"2026-10-17","table.rows[5].text[10]":"11","table.rows[5].fields.startDate.value":"2026-10-17","table.rows[5].fields.startDate.disabled":false,"table.rows[5].fields.startDate.title":null,"table.rows[5].fields.endDate.disabled":false,"table.rows[5].fields.endDate.title":null,"table.rows[5].fields.endDate.min":"2026-10-17","table.rows[5].fields.planType.value":"","table.rows[5].fields.planType.disabled":false,"table.rows[5].fields.planType.title":null,"table.rows[6].fields.startDate.value":"2026-10-17","table.rows[6].fields.endDate.min":"2026-10-17","table.rows[5].fields.startDate.greyed":"<removed>","table.rows[5].fields.endDate.greyed":"<removed>","table.rows[5].fields.planType.greyed":"<removed>"}
+      "changes": {"table.rows[0].text[10]":"8","table.rows[0].fields.startDate.value":"2026-10-17","table.rows[0].fields.endDate.min":"2026-10-17","table.rows[1].fields.startDate.value":"2026-10-17","table.rows[1].fields.endDate.min":"2026-10-17","table.rows[4].fields.startDate.value":"2026-10-17","table.rows[4].fields.endDate.min":"2026-10-17","table.rows[5].text[10]":"11","table.rows[5].fields.startDate.value":"2026-10-17","table.rows[5].fields.startDate.disabled":false,"table.rows[5].fields.startDate.title":null,"table.rows[5].fields.endDate.disabled":false,"table.rows[5].fields.endDate.title":null,"table.rows[5].fields.endDate.min":"2026-10-18","table.rows[5].fields.planType.value":"","table.rows[5].fields.planType.disabled":false,"table.rows[5].fields.planType.title":null,"table.rows[5].fields.startDate.greyed":"<removed>","table.rows[5].fields.endDate.greyed":"<removed>","table.rows[5].fields.planType.greyed":"<removed>"}
     },
     {
       "n": 4,

@@ -118,8 +118,8 @@
               "row": "0",
               "text": ["Solid","YDB-301","05-Sep-2026",null,null,null,null,null,null,null,null,null,null,"03-Oct-2026","12-Oct-2026","05-Oct-2026","15-Oct-2026",null,null,"120","40","80","30","90"],
               "fields": {
-                "startDate": {"value":"2026-10-10","disabled":false,"title":null},
-                "endDate": {"value":"2026-10-20","disabled":false,"title":null,"min":"2026-10-10"},
+                "startDate": {"value":"2026-10-10","disabled":false,"title":null,"min":"2026-10-05"},
+                "endDate": {"value":"2026-10-20","disabled":false,"title":null,"min":"2026-10-15"},
                 "planType": {"value":"Tentative","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
                 "remarks": {"value":"","disabled":false,"title":null},

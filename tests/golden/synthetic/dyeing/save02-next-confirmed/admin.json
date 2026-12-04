@@ -4,8 +4,8 @@
   "dept": "dyeing",
   "role": "admin",
   "orderNo": "SYN-D4",
-  "rules": ["SAVE-02","MATCH-01"],
-  "note": "Admin is exempt from the next-department lock: the Start change of the row whose Delivery row is Confirm is saved.",
+  "rules": ["SAVE-02","MATCH-01","SEQ-06"],
+  "note": "Sequential Rule 2.4.2 applies to Admin too: row 2 (Green) has Confirm Delivery Plan (Floor) so Dyeing cannot save as Tentative.",
   "steps": [
     {
       "n": 1,
@@ -127,7 +127,7 @@
                 },
                 "ldPlanDate": {"value":"","disabled":false,"title":null},
                 "actualLdDate": {"value":"","disabled":false,"title":null},
-                "startDate": {"value":"2026-10-16","disabled":false,"title":null},
+                "startDate": {"value":"2026-10-16","disabled":false,"title":null,"min":"2026-10-05"},
                 "endDate": {"value":"2026-10-25","disabled":false,"title":null,"min":"2026-10-16"},
                 "planType": {"value":"Tentative","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
@@ -147,7 +147,7 @@
                 },
                 "ldPlanDate": {"value":"","disabled":false,"title":null},
                 "actualLdDate": {"value":"","disabled":false,"title":null},
-                "startDate": {"value":"2026-10-17","disabled":false,"title":null},
+                "startDate": {"value":"2026-10-17","disabled":false,"title":null,"min":"2026-10-06"},
                 "endDate": {"value":"2026-10-26","disabled":false,"title":null,"min":"2026-10-17"},
                 "planType": {"value":"Tentative","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
@@ -167,7 +167,7 @@
                 },
                 "ldPlanDate": {"value":"","disabled":false,"title":null},
                 "actualLdDate": {"value":"","disabled":false,"title":null},
-                "startDate": {"value":"2026-10-18","disabled":false,"title":null},
+                "startDate": {"value":"2026-10-18","disabled":false,"title":null,"min":"2026-10-07"},
                 "endDate": {"value":"2026-10-27","disabled":false,"title":null,"min":"2026-10-18"},
                 "planType": {"value":"Tentative","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
@@ -187,7 +187,7 @@
                 },
                 "ldPlanDate": {"value":"","disabled":false,"title":null},
                 "actualLdDate": {"value":"","disabled":false,"title":null},
-                "startDate": {"value":"2026-10-19","disabled":false,"title":null},
+                "startDate": {"value":"2026-10-19","disabled":false,"title":null,"min":"2026-10-08"},
                 "endDate": {"value":"2026-10-28","disabled":false,"title":null,"min":"2026-10-19"},
                 "planType": {"value":"Tentative","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
@@ -215,92 +215,9 @@
       "n": 3,
       "step": {"do":"save"},
       "events": {
-        "toasts": ["success: Planning schedule successfully saved for Order #SYN-D4!"],
-        "requests": [
-          {
-            "method": "POST",
-            "url": "/api/orders/save-dates",
-            "auth": "Bearer test-token",
-            "body": {
-              "orderNo": "SYN-D4",
-              "department": "dyeing",
-              "fabricItems": [
-                {
-                  "itemId": "syn-d4_red_solid",
-                  "itemData": {"OrderNo":"SYN-D4","Color":"Red","RequiredQtyKgs":500,"Buyer":"Buyer North","Unit":"EFL","ProcessName":"Solid","Allowance":"","YarnReq":"","AllocatedQty":"","YarnBala":"","GreyReq":520,"KnitProd":500,"KnitBala":20,"BPQty":470,"DyeingProd":60,"DyeingBala":440,"NetReceivedQtyKgs":0,"NetDeliveryQtyKgs":0,"DeliBal":"","RFD":0,"Slowmoving":0,"FFStock":0,"Process Name":"Solid"},
-                  "planType": "Tentative",
-                  "startDate": "2026-10-16",
-                  "endDate": "2026-10-25",
-                  "limitation": "",
-                  "remarks": "",
-                  "floorStartDate": "",
-                  "floorEndDate": "",
-                  "floorPlanType": "",
-                  "yarnDate": "",
-                  "yarnOkDate": "",
-                  "matchingOptionDate": "",
-                  "unit": "EFL",
-                  "processName": "Solid"
-                },
-                {
-                  "itemId": "d4-blue-own",
-                  "itemData": {"OrderNo":"SYN-D4","Color":"Blue","RequiredQtyKgs":300,"Buyer":"Buyer North","Unit":"EKL","ProcessName":"HTR","Allowance":"","YarnReq":"","AllocatedQty":"","YarnBala":"","GreyReq":320,"KnitProd":300,"KnitBala":20,"BPQty":270,"DyeingProd":60,"DyeingBala":240,"NetReceivedQtyKgs":0,"NetDeliveryQtyKgs":0,"DeliBal":"","RFD":0,"Slowmoving":0,"FFStock":0,"Process Name":"HTR"},
-                  "planType": "Tentative",
-                  "startDate": "2026-10-18",
-                  "endDate": "2026-10-26",
-                  "limitation": "",
-                  "remarks": "",
-                  "floorStartDate": "",
-                  "floorEndDate": "",
-                  "floorPlanType": "",
-                  "yarnDate": "",
-                  "yarnOkDate": "",
-                  "matchingOptionDate": "",
-                  "unit": "EKL",
-                  "processName": "HTR"
-                },
-                {
-                  "itemId": "d4-green-own",
-                  "itemData": {"OrderNo":"SYN-D4","Color":"Green","RequiredQtyKgs":200,"Buyer":"Buyer North","Unit":"EFL","ProcessName":"Solid","Allowance":"","YarnReq":"","AllocatedQty":"","YarnBala":"","GreyReq":220,"KnitProd":200,"KnitBala":20,"BPQty":170,"DyeingProd":60,"DyeingBala":140,"NetReceivedQtyKgs":0,"NetDeliveryQtyKgs":0,"DeliBal":"","RFD":0,"Slowmoving":0,"FFStock":0,"Process Name":"Solid"},
-                  "planType": "Tentative",
-                  "startDate": "2026-10-18",
-                  "endDate": "2026-10-27",
-                  "limitation": "",
-                  "remarks": "",
-                  "floorStartDate": "",
-                  "floorEndDate": "",
-                  "floorPlanType": "",
-                  "yarnDate": "",
-                  "yarnOkDate": "",
-                  "matchingOptionDate": "",
-                  "unit": "EFL",
-                  "processName": "Solid"
-                },
-                {
-                  "itemId": "syn-d4_navy_pluvia",
-                  "itemData": {"OrderNo":"SYN-D4","Color":"Navy","RequiredQtyKgs":120,"Buyer":"Buyer North","Unit":"Ext","ProcessName":"Pluvia","Allowance":"","YarnReq":"","AllocatedQty":"","YarnBala":"","GreyReq":140,"KnitProd":120,"KnitBala":20,"BPQty":90,"DyeingProd":60,"DyeingBala":60,"NetReceivedQtyKgs":0,"NetDeliveryQtyKgs":0,"DeliBal":"","RFD":0,"Slowmoving":0,"FFStock":0,"Process Name":"Pluvia"},
-                  "planType": "Tentative",
-                  "startDate": "2026-10-19",
-                  "endDate": "2026-10-28",
-                  "limitation": "",
-                  "remarks": "",
-                  "floorStartDate": "",
-                  "floorEndDate": "",
-                  "floorPlanType": "",
-                  "yarnDate": "",
-                  "yarnOkDate": "",
-                  "matchingOptionDate": "",
-                  "unit": "Ext",
-                  "processName": "Pluvia"
-                }
-              ],
-              "orderStatus": "Pending"
-            }
-          },
-          {"method":"GET","url":"/api/orders/SYN-D4?dept=dyeing","auth":"Bearer test-token"}
-        ]
+        "toasts": ["error: Save failed: Delivery Plan (Floor) Plan Type is Confirm. Dyeing Plan Plan Type cannot be Tentative."]
       },
-      "changes": {"toast":"success: Planning schedule successfully saved for Order #SYN-D4!"}
+      "changes": {"toast":"error: Save failed: Delivery Plan (Floor) Plan Type is Confirm. Dyeing Plan Plan Type cannot be Tentative."}
     }
   ]
 }

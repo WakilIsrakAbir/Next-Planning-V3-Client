@@ -211,8 +211,8 @@
     {
       "n": 3,
       "step": {"do":"set","row":1,"field":"endDate","value":"2026-11-01"},
-      "events": {"toasts":["error: Start Date cannot be greater than End Date!"]},
-      "changes": {"toast":"error: Start Date cannot be greater than End Date!"}
+      "events": {"toasts":["error: End Date cannot be earlier than Start Date!"]},
+      "changes": {"toast":"error: End Date cannot be earlier than Start Date!"}
     },
     {
       "n": 4,

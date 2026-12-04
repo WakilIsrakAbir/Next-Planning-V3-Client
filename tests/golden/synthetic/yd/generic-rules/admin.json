@@ -4,8 +4,8 @@
   "dept": "yd",
   "role": "admin",
   "orderNo": "SYN-GY",
-  "rules": ["SAVE-05","AUTO-03","CHG-01","CHG-02","CAS-01","SAVE-03","AUTO-06","SAVE-15","SAVE-16","SAVE-17","STAT-01","GATE-06","GATE-07","GATE-08","MATCH-01"],
-  "note": "Row 2 was saved Tentative without an end date; the Row-1 copy-down moves every row; Completed is cancelled once (back to the saved 'On Process'), then confirmed; a Completed order is saved again.",
+  "rules": ["SAVE-05","AUTO-03","CHG-01","CHG-02","CAS-01","AUTO-06","SAVE-15","SAVE-16","SAVE-17","STAT-01","GATE-06","GATE-07","GATE-08","MATCH-01"],
+  "note": "Row 2 was saved Tentative without an end date; the Row-1 copy-down moves valid rows and skips rows that would violate End >= Start; Completed is cancelled once (back to the saved 'On Process'), then confirmed; a Completed order is saved again.",
   "steps": [
     {
       "n": 1,
@@ -93,7 +93,7 @@
           "Buyer Team": "Team A",
           "Booked By": "Booker One",
           "Style": "Polo Basic",
-          "Order Qty (Kg)": "—",
+          "Order Qty (Kg)": "500",
           "Event Day": "Day 3",
           "1st Ship Date": "01-Dec-2026",
           "Last Ship Date": "—",
@@ -116,9 +116,9 @@
           "rows": [
             {
               "row": "0",
-              "text": ["Solid","YDB-201","05-Sep-2026",null,null,null,null,null,null,null,null,null,null,"03-Oct-2026","12-Oct-2026","02-Oct-2026","21-Oct-2026",null,null,"120","40","80","30","90"],
+              "text": ["Solid","YDB-201","05-Sep-2026",null,null,null,null,null,null,null,null,null,null,"03-Oct-2026","12-Oct-2026","02-Oct-2026","10-Oct-2026",null,null,"120","40","80","30","90"],
               "fields": {
-                "startDate": {"value":"2026-10-10","disabled":false,"title":null},
+                "startDate": {"value":"2026-10-10","disabled":false,"title":null,"min":"2026-10-02"},
                 "endDate": {"value":"2026-10-30","disabled":false,"title":null,"min":"2026-10-10"},
                 "planType": {"value":"Tentative","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
@@ -134,9 +134,9 @@
             },
             {
               "row": "1",
-              "text": ["Stripe","YDB-202","05-Sep-2026",null,null,null,null,null,null,null,null,null,null,"03-Oct-2026","12-Oct-2026","02-Oct-2026","21-Oct-2026",null,null,"120","40","80","30","90"],
+              "text": ["Stripe","YDB-202","05-Sep-2026",null,null,null,null,null,null,null,null,null,null,"03-Oct-2026","12-Oct-2026","02-Oct-2026","10-Oct-2026",null,null,"120","40","80","30","90"],
               "fields": {
-                "startDate": {"value":"2026-10-12","disabled":false,"title":null},
+                "startDate": {"value":"2026-10-12","disabled":false,"title":null,"min":"2026-10-02"},
                 "endDate": {"value":"2026-10-14","disabled":false,"title":null,"min":"2026-10-12"},
                 "planType": {"value":"Tentative","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
@@ -152,9 +152,9 @@
             },
             {
               "row": "2",
-              "text": ["Solid","YDB-203","05-Sep-2026",null,null,null,null,null,null,null,null,null,null,"03-Oct-2026","12-Oct-2026","02-Oct-2026","21-Oct-2026",null,null,"120","40","80","30","90"],
+              "text": ["Solid","YDB-203","05-Sep-2026",null,null,null,null,null,null,null,null,null,null,"03-Oct-2026","12-Oct-2026","02-Oct-2026","10-Oct-2026",null,null,"120","40","80","30","90"],
               "fields": {
-                "startDate": {"value":"2026-10-15","disabled":false,"title":null},
+                "startDate": {"value":"2026-10-15","disabled":false,"title":null,"min":"2026-10-02"},
                 "endDate": {"value":"","disabled":false,"title":null,"min":"2026-10-15"},
                 "planType": {"value":"Tentative","disabled":false,"title":null},
                 "limitation": {"value":"","disabled":false,"title":null},
@@ -194,7 +194,7 @@
     {
       "n": 4,
       "step": {"do":"set","row":0,"field":"startDate","value":"2026-10-20"},
-      "changes": {"table.rows[0].fields.startDate.value":"2026-10-20","table.rows[0].fields.endDate.min":"2026-10-20","table.rows[0].fields.floorStartDate.value":"2026-10-16","table.rows[0].fields.floorEndDate.min":"2026-10-16","table.rows[1].fields.startDate.value":"2026-10-20","table.rows[1].fields.endDate.value":"2026-10-20","table.rows[1].fields.endDate.min":"2026-10-20","table.rows[1].fields.floorStartDate.value":"2026-10-16","table.rows[1].fields.floorEndDate.min":"2026-10-16","table.rows[2].fields.startDate.value":"2026-10-20","table.rows[2].fields.endDate.min":"2026-10-20","table.rows[2].fields.floorStartDate.value":"2026-10-16","table.rows[2].fields.floorEndDate.min":"2026-10-16"}
+      "changes": {"table.rows[0].fields.startDate.value":"2026-10-20","table.rows[0].fields.endDate.min":"2026-10-20","table.rows[0].fields.floorStartDate.value":"2026-10-16","table.rows[0].fields.floorEndDate.min":"2026-10-16","table.rows[1].fields.startDate.value":"2026-10-20","table.rows[1].fields.endDate.value":"2026-10-20","table.rows[1].fields.endDate.min":"2026-10-20","table.rows[1].fields.floorStartDate.value":"2026-10-16","table.rows[1].fields.floorEndDate.value":"2026-10-16","table.rows[1].fields.floorEndDate.min":"2026-10-16","table.rows[2].fields.startDate.value":"2026-10-20","table.rows[2].fields.endDate.min":"2026-10-20","table.rows[2].fields.floorStartDate.value":"2026-10-16","table.rows[2].fields.floorEndDate.min":"2026-10-16"}
     },
     {
       "n": 5,
@@ -205,23 +205,93 @@
       "n": 6,
       "step": {"do":"set","row":1,"field":"startDate","value":"2026-10-29"},
       "events": {"toasts":["error: Start Date cannot be greater than End Date!"]},
-      "changes": {"toast":"error: Start Date cannot be greater than End Date!","table.rows[1].fields.startDate.value":"","table.rows[1].fields.endDate.min":"<removed>"}
+      "changes": {"toast":"error: Start Date cannot be greater than End Date!"}
     },
-    {
-      "n": 7,
-      "step": {"do":"set","row":1,"field":"startDate","value":"2026-10-20"},
-      "changes": {"toast":null,"table.rows[1].fields.startDate.value":"2026-10-20","table.rows[1].fields.endDate.min":"2026-10-20"}
-    },
+    {"n":7,"step":{"do":"set","row":1,"field":"startDate","value":"2026-10-20"},"changes":{"toast":null}},
     {
       "n": 8,
       "step": {"do":"set","row":0,"field":"endDate","value":"2026-10-22"},
-      "changes": {"table.rows[0].fields.endDate.value":"2026-10-22","table.rows[0].fields.floorEndDate.value":"2026-10-18","table.rows[1].fields.endDate.value":"2026-10-22","table.rows[1].fields.floorEndDate.value":"2026-10-18","table.rows[2].fields.endDate.value":"2026-10-22","table.rows[2].fields.floorEndDate.value":"2026-10-18"}
+      "changes": {"table.rows[0].fields.endDate.value":"2026-10-22","table.rows[0].fields.floorEndDate.value":"2026-10-18","table.rows[1].fields.endDate.value":"2026-10-22","table.rows[1].fields.floorEndDate.value":"2026-10-18"}
     },
     {
       "n": 9,
       "step": {"do":"save"},
-      "events": {"toasts":["error: Save failed: End date cant be less than start date."]},
-      "changes": {"toast":"error: Save failed: End date cant be less than start date."}
+      "events": {
+        "toasts": ["success: Planning schedule successfully saved for Order #SYN-GY!"],
+        "requests": [
+          {
+            "method": "POST",
+            "url": "/api/orders/save-dates",
+            "auth": "Bearer test-token",
+            "body": {
+              "orderNo": "SYN-GY",
+              "department": "yd",
+              "fabricItems": [
+                {
+                  "itemId": "syn-gy_solid_ydb-201",
+                  "itemData": {"OrderNo":"SYN-GY","Booking Type":"Solid","YDB":"YDB-201","YD Booking Date":46270,"YD T&A Start":"2026-10-03","YD T&A End":"2026-10-12","YD REQ.":120,"DYED":40,"YD BALANCE":80,"YD Delivered":30,"YD DELIVERY BALANCE":90,"Barrier Qty.":"","Workable Qty.":""},
+                  "planType": "Tentative",
+                  "startDate": "2026-10-20",
+                  "endDate": "2026-10-22",
+                  "limitation": "",
+                  "remarks": "",
+                  "floorStartDate": "2026-10-16",
+                  "floorEndDate": "2026-10-18",
+                  "floorPlanType": "",
+                  "yarnDate": "",
+                  "yarnOkDate": "",
+                  "matchingOptionDate": "",
+                  "unit": "",
+                  "processName": "",
+                  "barrierQty": "",
+                  "workableQty": ""
+                },
+                {
+                  "itemId": "syn-gy_stripe_ydb-202",
+                  "itemData": {"OrderNo":"SYN-GY","Booking Type":"Stripe","YDB":"YDB-202","YD Booking Date":46270,"YD T&A Start":"2026-10-03","YD T&A End":"2026-10-12","YD REQ.":120,"DYED":40,"YD BALANCE":80,"YD Delivered":30,"YD DELIVERY BALANCE":90,"Barrier Qty.":"","Workable Qty.":""},
+                  "planType": "Tentative",
+                  "startDate": "2026-10-20",
+                  "endDate": "2026-10-22",
+                  "limitation": "",
+                  "remarks": "",
+                  "floorStartDate": "2026-10-16",
+                  "floorEndDate": "2026-10-18",
+                  "floorPlanType": "",
+                  "yarnDate": "",
+                  "yarnOkDate": "",
+                  "matchingOptionDate": "",
+                  "unit": "",
+                  "processName": "",
+                  "barrierQty": "",
+                  "workableQty": ""
+                },
+                {
+                  "itemId": "syn-gy_solid_ydb-203",
+                  "itemData": {"OrderNo":"SYN-GY","Booking Type":"Solid","YDB":"YDB-203","YD Booking Date":46270,"YD T&A Start":"2026-10-03","YD T&A End":"2026-10-12","YD REQ.":120,"DYED":40,"YD BALANCE":80,"YD Delivered":30,"YD DELIVERY BALANCE":90,"Barrier Qty.":"","Workable Qty.":""},
+                  "planType": "Tentative",
+                  "startDate": "2026-10-25",
+                  "endDate": "2026-10-28",
+                  "limitation": "",
+                  "remarks": "",
+                  "floorStartDate": "2026-10-21",
+                  "floorEndDate": "2026-10-24",
+                  "floorPlanType": "",
+                  "yarnDate": "",
+                  "yarnOkDate": "",
+                  "matchingOptionDate": "",
+                  "unit": "",
+                  "processName": "",
+                  "barrierQty": "",
+                  "workableQty": ""
+                }
+              ],
+              "orderStatus": "On Process"
+            }
+          },
+          {"method":"GET","url":"/api/orders/SYN-GY?dept=yd","auth":"Bearer test-token"}
+        ]
+      },
+      "changes": {"toast":"success: Planning schedule successfully saved for Order #SYN-GY!"}
     },
     {
       "n": 10,
@@ -231,8 +301,8 @@
     {
       "n": 11,
       "step": {"do":"set","row":1,"field":"endDate","value":"2026-10-19"},
-      "events": {"toasts":["error: Start Date cannot be greater than End Date!"]},
-      "changes": {"toast":"error: Start Date cannot be greater than End Date!","table.rows[1].fields.endDate.value":""}
+      "events": {"toasts":["error: End Date cannot be earlier than Start Date!"]},
+      "changes": {"toast":"error: End Date cannot be earlier than Start Date!"}
     },
     {
       "n": 12,

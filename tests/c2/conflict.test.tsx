@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { openPage, type PageDriver } from './driver';
-import { twoRows } from './fixtures';
+import { twoRows, twoRowsConfirmedUpstream } from './fixtures';
 import { API_BASE, TEST_TOKEN, fingerprintDept } from '../harness/mock-server';
 import { T } from '../golden/scenarios/texts';
 import type { Loose } from '../harness/types';
@@ -322,7 +322,7 @@ describe('Delivery Floor and Lock (one fingerprint, two sections)', () => {
   });
 
   it('Save Floor refused for a Floor change of theirs: Load latest of Floor keeps the Lock draft, and Save Lock then keeps their change', async () => {
-    page = await openPage({ fixture: twoRows(), dept: 'delivery', role: 'planner' });
+    page = await openPage({ fixture: twoRowsConfirmedUpstream(), dept: 'delivery', role: 'planner' });
     await page.set('deliveryFloor', 1, 'floorEndDate', '2026-11-04');
     await page.set('deliveryLock', 1, 'remarks', 'l mine');
     const theirs = await someoneElseSaves(page, 'delivery', (rows) => {

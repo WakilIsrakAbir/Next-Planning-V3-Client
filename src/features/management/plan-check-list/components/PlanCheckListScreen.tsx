@@ -596,34 +596,29 @@ export default function PlanCheckListScreen() {
                           row.endDays
                         )}
                       </td>
-                      {index === 0 && (
-                        <td
-                          key="all-no-days"
-                          rowSpan={rows.length}
-                          className={cn(
-                            'border-x border-base-300 bg-warning/10 align-middle text-center min-w-28',
-                            notice?.allNoError && 'bg-error/10'
-                          )}
-                        >
-                          {canEdit ? (
-                            <input
-                              type="number"
-                              inputMode="numeric"
-                              min={0}
-                              max={365}
-                              step={1}
-                              value={allNoDays}
-                              onChange={(e) => setAllNoDays(e.target.value)}
-                              disabled={!editable}
-                              aria-label="Start & End (All No) days"
-                              className="input input-bordered input-sm w-20 text-xs text-center font-mono font-bold mx-auto"
-                            />
-                          ) : (
-                            <span className="font-mono font-bold">{allNoDays}</span>
-                          )}
-                          <div className="text-[10px] text-base-content/60 mt-1 whitespace-nowrap">When all are No</div>
-                        </td>
-                      )}
+                      <td
+                        className={cn(
+                          'border-x border-base-300 bg-warning/15 align-middle text-center min-w-28',
+                          notice?.allNoError && 'bg-error/10'
+                        )}
+                      >
+                        {canEdit ? (
+                          <input
+                            type="number"
+                            inputMode="numeric"
+                            min={0}
+                            max={365}
+                            step={1}
+                            value={allNoDays}
+                            onChange={(e) => setAllNoDays(e.target.value)}
+                            disabled={!editable}
+                            aria-label={`Start & End (All No) days, row ${n}`}
+                            className="input input-bordered input-sm w-20 text-xs text-center font-mono font-bold mx-auto bg-base-100"
+                          />
+                        ) : (
+                          <span className="font-mono font-bold">{allNoDays}</span>
+                        )}
+                      </td>
                       <td>
                         {canEdit ? (
                           <label className="flex items-center gap-2 cursor-pointer">
@@ -684,6 +679,25 @@ export default function PlanCheckListScreen() {
                 })
               )}
             </tbody>
+            {list && rows.length > 0 && (
+              <tfoot className="bg-base-200/40 text-xs">
+                <tr>
+                  <td colSpan={4} className="text-[11px] text-base-content/70 font-medium">
+                    When all Dyeing Check Points are No, Rule 02 uses All-No Start &amp; End (+{allNoDays || '0'}/+
+                    {allNoDays || '0'}d).
+                  </td>
+                  <td
+                    className={cn(
+                      'border-x border-base-300 bg-warning/20 text-center text-[11px] font-bold text-warning-content/90 dark:text-warning',
+                      notice?.allNoError && 'bg-error/10 text-error'
+                    )}
+                  >
+                    Rule 02
+                  </td>
+                  <td colSpan={canEdit ? 2 : 1} />
+                </tr>
+              </tfoot>
+            )}
           </table>
         </div>
 

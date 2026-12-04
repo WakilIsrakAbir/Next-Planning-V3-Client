@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { findUpstreamPlans, formatDateDisplay, formatExcelDate, withCurrentOption, type Loose } from '@/features/planning/lib/order-plan-logic';
+import { getStageBounds, maxIsoDate, stageOfDeptGroup } from '@/features/planning/lib/plan-sequence';
 import type { DeptPlanLogic } from '@/features/planning/lib/dept-plan-logic';
 import { dayDiff, yarnToKnitStart } from '@/features/planning/order-page/lib/plan-extras';
 
@@ -44,8 +45,8 @@ interface DeptPlanRowProps {
 
 // The delivery fields one of the two delivery tables does not show (the Floor table hides the Lock fields and the
 // Lock table the Floor fields): a change of only those fields leaves that table's row as it is.
-const LOCK_ONLY_FIELDS = ['startDate', 'endDate', 'planType', 'limitation', 'remarks'];
-const FLOOR_ONLY_FIELDS = ['floorStartDate', 'floorEndDate', 'floorPlanType'];
+const LOCK_ONLY_FIELDS = ['limitation', 'remarks'];
+const FLOOR_ONLY_FIELDS = ['floorPlanType'];
 
 function sameRowProps(prev: DeptPlanRowProps, next: DeptPlanRowProps): boolean {
   for (const key of Object.keys(next) as Array<keyof DeptPlanRowProps>) {
@@ -148,6 +149,25 @@ const DeptPlanRow = memo(function DeptPlanRow({
     ? 'Dyeing Plan type selection is mandatory to input Delivery plan'
     : undefined;
 
+  const selfRows: Loose[] = [];
+  selfRows[idx] = item;
+  const stageBounds = getStageBounds({
+    stage: stageOfDeptGroup(dept, dept === 'delivery' ? (showLock ? 'lock' : 'floor') : 'main'),
+    item,
+    rowIndex: idx,
+    order,
+    planData,
+    sameDeptRows: selfRows,
+    isKnitBeforeYarnAllowed: Boolean(allowBeforeYarn),
+  });
+  const floorBounds =
+    dept === 'delivery' && showFloor
+      ? showLock
+        ? getStageBounds({ stage: 'deliveryFloor', item, rowIndex: idx, order, planData, sameDeptRows: selfRows })
+        : stageBounds
+      : undefined;
+  const lockBounds = dept === 'delivery' && showLock ? stageBounds : undefined;
+
   return (
     <tr
       data-row={idx}
@@ -191,7 +211,8 @@ const DeptPlanRow = memo(function DeptPlanRow({
               data-field="startDate"
               type="date"
               value={item.startDate || ''}
-              min={allowBeforeYarn ? undefined : (item.yarnDate || undefined)}
+              min={stageBounds.ownStartMin || undefined}
+              max={stageBounds.ownStartMax || undefined}
               disabled={isInputsDisabled}
               title={disabledTitle}
               onChange={(e) => handleStartDateChange(idx, e.target.value)}
@@ -203,7 +224,8 @@ const DeptPlanRow = memo(function DeptPlanRow({
               data-field="endDate"
               type="date"
               value={item.endDate || ''}
-              min={allowBeforeYarn ? (item.startDate || undefined) : (item.startDate || item.yarnDate || undefined)}
+              min={maxIsoDate(stageBounds.ownEndMin, allowBeforeYarn ? '' : item.yarnDate) || undefined}
+              max={stageBounds.ownEndMax || undefined}
               disabled={isInputsDisabled}
               title={disabledTitle}
               onChange={(e) => handleEndDateChange(idx, e.target.value)}
@@ -345,6 +367,8 @@ const DeptPlanRow = memo(function DeptPlanRow({
               data-field="startDate"
               type="date"
               value={item.startDate || ''}
+              min={stageBounds.ownStartMin || undefined}
+              max={stageBounds.ownStartMax || undefined}
               disabled={isDyeInputsDisabled}
               title={disabledTitle}
               onChange={(e) => handleStartDateChange(idx, e.target.value)}
@@ -356,7 +380,8 @@ const DeptPlanRow = memo(function DeptPlanRow({
               data-field="endDate"
               type="date"
               value={item.endDate || ''}
-              min={item.startDate || undefined}
+              min={stageBounds.ownEndMin || undefined}
+              max={stageBounds.ownEndMax || undefined}
               disabled={isDyeInputsDisabled}
               title={disabledTitle}
               onChange={(e) => handleEndDateChange(idx, e.target.value)}
@@ -443,6 +468,8 @@ const DeptPlanRow = memo(function DeptPlanRow({
               data-field="startDate"
               type="date"
               value={item.startDate || ''}
+              min={stageBounds.ownStartMin || undefined}
+              max={stageBounds.ownStartMax || undefined}
               onChange={(e) => handleStartDateChange(idx, e.target.value)}
               className="row-start-date p-1 border border-gray-300 dark:border-[#2a3346] rounded text-[10px] w-[90px] focus:border-blue-500 outline-none bg-white dark:bg-[#151921]"
             />
@@ -452,7 +479,8 @@ const DeptPlanRow = memo(function DeptPlanRow({
               data-field="endDate"
               type="date"
               value={item.endDate || ''}
-              min={item.startDate || undefined}
+              min={stageBounds.ownEndMin || undefined}
+              max={stageBounds.ownEndMax || undefined}
               onChange={(e) => handleEndDateChange(idx, e.target.value)}
               className="row-end-date p-1 border border-gray-300 dark:border-[#2a3346] rounded text-[10px] w-[90px] focus:border-blue-500 outline-none bg-white dark:bg-[#151921]"
             />
@@ -607,6 +635,8 @@ const DeptPlanRow = memo(function DeptPlanRow({
                   data-field="floorStartDate"
                   type="date"
                   value={item.floorStartDate || ''}
+                  min={floorBounds?.ownStartMin || undefined}
+                  max={floorBounds?.ownStartMax || undefined}
                   disabled={isDeliFloorDisabled}
                   title={floorDisabledTitle}
                   onChange={(e) => handleFloorChange(idx, 'floorStartDate', e.target.value)}
@@ -618,7 +648,8 @@ const DeptPlanRow = memo(function DeptPlanRow({
                   data-field="floorEndDate"
                   type="date"
                   value={item.floorEndDate || ''}
-                  min={item.floorStartDate || undefined}
+                  min={floorBounds?.ownEndMin || undefined}
+                  max={floorBounds?.ownEndMax || undefined}
                   disabled={isDeliFloorDisabled}
                   title={floorDisabledTitle}
                   onChange={(e) => handleFloorChange(idx, 'floorEndDate', e.target.value)}
@@ -651,6 +682,8 @@ const DeptPlanRow = memo(function DeptPlanRow({
                   data-field="startDate"
                   type="date"
                   value={item.startDate || ''}
+                  min={lockBounds?.ownStartMin || undefined}
+                  max={lockBounds?.ownStartMax || undefined}
                   disabled={isDeliInputsDisabled}
                   title={disabledTitle}
                   onChange={(e) => handleStartDateChange(idx, e.target.value)}
@@ -662,7 +695,8 @@ const DeptPlanRow = memo(function DeptPlanRow({
                   data-field="endDate"
                   type="date"
                   value={item.endDate || ''}
-                  min={item.startDate || undefined}
+                  min={lockBounds?.ownEndMin || undefined}
+                  max={lockBounds?.ownEndMax || undefined}
                   disabled={isDeliInputsDisabled}
                   title={disabledTitle}
                   onChange={(e) => handleEndDateChange(idx, e.target.value)}
@@ -830,6 +864,8 @@ const DeptPlanRow = memo(function DeptPlanRow({
               data-field="startDate"
               type="date"
               value={item.startDate || ''}
+              min={stageBounds.ownStartMin || undefined}
+              max={stageBounds.ownStartMax || undefined}
               onChange={(e) => handleStartDateChange(idx, e.target.value)}
               className="row-start-date p-1 border border-gray-300 dark:border-[#2a3346] rounded text-[10px] w-[90px] focus:border-blue-500 outline-none bg-white dark:bg-[#151921]"
             />
@@ -839,7 +875,8 @@ const DeptPlanRow = memo(function DeptPlanRow({
               data-field="endDate"
               type="date"
               value={item.endDate || ''}
-              min={item.startDate || undefined}
+              min={stageBounds.ownEndMin || undefined}
+              max={stageBounds.ownEndMax || undefined}
               onChange={(e) => handleEndDateChange(idx, e.target.value)}
               className="row-end-date p-1 border border-gray-300 dark:border-[#2a3346] rounded text-[10px] w-[90px] focus:border-blue-500 outline-none bg-white dark:bg-[#151921]"
             />

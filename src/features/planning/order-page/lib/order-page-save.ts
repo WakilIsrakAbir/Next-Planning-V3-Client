@@ -57,6 +57,16 @@ export function planDataForValidation(planData: Loose, dept: string, entries: Pl
   return overlay;
 }
 
+export function sequentialPlanDataForValidation(planData: Loose, dept: string, entries: PlanSaveEntry[]): Loose {
+  const others = entries.filter((e) => e.dept !== dept);
+  if (others.length === 0) return planData;
+  const overlay: Record<string, Loose> = { ...(planData || {}) };
+  others.forEach((e) => {
+    overlay[e.dept] = formatPlanPayload(e.dept, e.rows);
+  });
+  return overlay;
+}
+
 interface CheckContext {
   orderNo: string;
   order: Loose;
@@ -69,14 +79,14 @@ interface CheckContext {
 
 const noop = () => {};
 
-/** Runs each department's unchanged validateForSave, downstream first. Returns the first failing entry, or null. */
+/** Runs each department's validateForSave, downstream first. Returns the first failing entry, or null. */
 export function findFailingEntry(entries: PlanSaveEntry[], ctx: CheckContext): PlanSaveEntry | null {
   for (const entry of downstreamFirst(entries)) {
     const logic = createDeptPlanLogic({
       dept: entry.dept,
       orderNo: ctx.orderNo,
       order: ctx.order,
-      planData: planDataForValidation(ctx.planData, entry.dept, entries),
+      planData: sequentialPlanDataForValidation(ctx.planData, entry.dept, entries),
       planItems: entry.rows,
       setPlanItems: noop,
       orderStatus: entry.status,
@@ -85,7 +95,7 @@ export function findFailingEntry(entries: PlanSaveEntry[], ctx: CheckContext): P
       showToast: ctx.showToast,
       isKnitBeforeYarnAllowed: ctx.isKnitBeforeYarnAllowed,
     });
-    if (!logic.validateForSave()) return entry;
+    if (!logic.validateForSave(entry.rows, entry.groups)) return entry;
   }
   return null;
 }
