@@ -151,9 +151,7 @@ missing or not a date. Y-KS = Knitting Start − the row's Actual Yarn Date, or 
 ## Checkpoint & Planning Guide card
 
 `PlanningGuideCard` sits between General Information and the plan sections on every department page (SPEC C4,
-decisions D9-D13 of the plan). It holds a Yes/No per Active Plan Check List criterion and the guide dates YD, Knit,
-Dye, Floor and Lock (Start and End), with the Checklist lead badge on the Knit row. It is a guide only: it never changes
-plan rows, the Order's T&A fields or any validation (D13). Anyone who can open the page may edit it (D12).
+decisions D9-D13 of the plan, extended to Color-wise Check Point + Auto Plan + Pending Auto-Fill). For each Booking Color it holds an editable Yarn Date and Yes/No per Active Plan Check List criterion, and live-computes Auto Plan dates (`YD`, `Knit`, `Dye`, `Floor`, `Lock`) via Rules 01.1–05: under Rule 02 (Dyeing), `Peach/Brush` is excluded and applies only to Delivery Floor/Lock, and when all Dyeing criteria for a color are `No`, both Dye Start and Dye End add Check Point Setup's `allNoDays` (default **+7/+7 days**). Pending sections pre-fill from Auto Plan with `Plan Type` kept at Select until chosen and saved manually. Anyone who can open the page may edit and save the guide (D12).
 
 - **Strip.** The same strip as a section: title, `<n> Yes` and `Unsaved` pills, Discard ("Discard the unsaved
   changes in Planning Guide?"), `Save Guide` and Hide/Unhide. Hide/Unhide uses the page's store under the key

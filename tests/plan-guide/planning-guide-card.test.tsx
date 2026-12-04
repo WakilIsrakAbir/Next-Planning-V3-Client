@@ -118,14 +118,14 @@ describe('Color-wise Check Point & Auto Plan By Setup & Check Point', () => {
     expect(yarnInput('Dark Navy').value).toBe('2026-11-28');
     expect(m.guard.getUnsavedLabels()).toEqual([]);
 
-    // Baseline Rule 01.1 (no YD, no Dye Check Points Yes): Knit +4/+4, Dye +0/+0, Floor +7/+7, Lock +12/+12
+    // Baseline Rule 01.1 (all Check Points No): Knit +4/+4, Dye +7/+7 (All Criteria No Rule 02), Floor +7/+7, Lock +12/+12
     expect(autoCell('black', 'ydStart')).toBe('');
     expect(autoCell('black', 'knitStart')).toBe('2026-12-02');
     expect(autoCell('black', 'knitEnd')).toBe('2026-12-06');
-    expect(autoCell('black', 'dyeStart')).toBe('2026-12-02');
-    expect(autoCell('black', 'dyeEnd')).toBe('2026-12-06');
-    expect(autoCell('black', 'floorStart')).toBe('2026-12-09');
-    expect(autoCell('black', 'lockStart')).toBe('2026-12-14');
+    expect(autoCell('black', 'dyeStart')).toBe('2026-12-09');
+    expect(autoCell('black', 'dyeEnd')).toBe('2026-12-13');
+    expect(autoCell('black', 'floorStart')).toBe('2026-12-16');
+    expect(autoCell('black', 'lockStart')).toBe('2026-12-21');
 
     // Black: Heatset (10/7) + CPB (12/9) + Mercerized (11/9) => Dye +12/+9 (Peach/Brush = No)
     setYes('Heatset', true, 'Black');
@@ -281,6 +281,16 @@ describe('Save, Discard, 409 Conflict, Config-Change Guard, Legacy & Error Handl
     expect(view.m.guard.getUnsavedLabels()).toEqual([]);
     expect((view.m.PlanningGuideCard as unknown as { $$typeof: symbol }).$$typeof).toBe(Symbol.for('react.memo'));
     view.unmount();
+
+    // When Check Point Setup updates All Criteria No days, save preflight catches it & live dates recalculate
+    startServer();
+    await showCard();
+    expect(autoCell('black', 'dyeStart')).toBe('2026-12-09'); // Dec 02 + 7
+    server.lists.saveDirectly(STANDARD, 'admin', 11);
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Booking Qty, Qty Setup, or Plan Check List changed'));
+    expect(autoCell('black', 'dyeStart')).toBe('2026-12-13'); // Dec 02 + 11
+    expect(autoCell('black', 'dyeEnd')).toBe('2026-12-17'); // Dec 06 + 11
 
     const m = await freshModules();
     const { renderToString } = await import('react-dom/server');

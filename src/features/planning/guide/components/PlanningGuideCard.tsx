@@ -466,8 +466,9 @@ function PlanningGuideCard({
 
                 <div className="px-3 py-1.5 rounded bg-base-200/40 border border-base-300 text-[11px] text-base-content/70">
                   <strong>Check Point Setup Note:</strong> When multiple criteria are Yes, Dyeing uses the largest Start
-                  days and largest End days separately. <strong>Peach/Brush</strong> applies to Delivery Floor &amp; Lock
-                  only.
+                  days and largest End days separately. When all Dyeing criteria are No (Rule 02), Dyeing adds{' '}
+                  <strong>+{g.allNoDays}/+{g.allNoDays}d</strong> for both Start &amp; End.{' '}
+                  <strong>Peach/Brush</strong> applies to Delivery Floor &amp; Lock only.
                 </div>
               </div>
 
@@ -612,7 +613,8 @@ function PlanningGuideCard({
                     </li>
                     <li>
                       <strong>Rule 02 (Dyeing):</strong> Dye Start/End = Knit Start/End + max Check Point Start/End
-                      (excluding Peach/Brush).
+                      (excluding Peach/Brush); if all Dyeing Check Points are No, adds{' '}
+                      <strong>+{g.allNoDays}/+{g.allNoDays}d</strong> for both Start &amp; End.
                     </li>
                     <li>
                       <strong>Rule 03 &amp; 04 (Floor &amp; Lock):</strong> Floor/Lock = Dye Start/End + Qty Setup

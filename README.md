@@ -119,9 +119,9 @@ Code: `src/features/planning/order-page/` (`components/OrderPlanningScreen.tsx`,
 [docs/order-planning-page.md](docs/order-planning-page.md).
 
 - **Check Point & Auto Plan Guide** (`src/features/planning/guide/`: `components/PlanningGuideCard.tsx`,
-  `hooks/use-planning-guide.ts`, `lib/plan-guide.ts`, `lib/plan-guide-api.ts`) & `order-page/lib/auto-plan-fill.ts`: per Booking Color, editable Yarn Date and Yes/No Check Point criteria computing live Auto Plan dates (Rules 01.1–05 with Qty Setup & Check Point Setup). Auto-fills Pending YD, Knitting, Dyeing, Delivery Floor & Lock rows with Plan Type kept at Select, and exempts Knit-YD Post colors from Knitting `Start >= Yarn Date` checks.
+  `hooks/use-planning-guide.ts`, `lib/plan-guide.ts`, `lib/plan-guide-api.ts`) & `order-page/lib/auto-plan-fill.ts`: per Booking Color, editable Yarn Date and Yes/No Check Point criteria computing live Auto Plan dates (Rules 01.1–05 with Qty Setup & Check Point Setup, including Rule 02 All-No Start & End days fallback, default +7/+7d). Auto-fills Pending YD, Knitting, Dyeing, Delivery Floor & Lock rows with Plan Type kept at Select, and exempts Knit-YD Post colors from Knitting `Start >= Yarn Date` checks.
 - **Plan Check List & Qty Setup** (`/management/plan-check-list`; `PlanCheckListScreen.tsx`, `QtySetupPanel.tsx`,
-  `lib/plan-check-list.ts`, `lib/qty-setup.ts`, `lib/setting-store.ts`): tabbed setup for Check Point criteria and Booking Qty (kg) tier offsets (edited by Admin or users with `menus.dataManagement.planCheckList`), with `Add`, `Reset to Standard`, `Save Changes`, `409` reload recovery, and shared client caching.
+  `lib/plan-check-list.ts`, `lib/qty-setup.ts`, `lib/setting-store.ts`): tabbed setup for Check Point criteria (including the *If Check Point all Criteria is No — Start & End (days)* Rule 02 column) and Booking Qty (kg) tier offsets (edited by Admin or users with `menus.dataManagement.planCheckList`), with `Add`, `Reset to Standard`, `Save Changes`, `409` reload recovery, and shared client caching.
 - **Leave guard** (`src/lib/unsaved-changes.ts`, hook `src/hooks/use-unsaved-changes.ts`): pages register their unsaved work; Sidebar links, Sign Out, the order
   page's Back and closing the tab then ask first ("Unsaved changes in: ... Leave without saving?").
 

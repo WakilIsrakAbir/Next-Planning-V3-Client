@@ -61,6 +61,8 @@ export interface PlanGuide {
   tna: Record<TnaKey, string>;
   /** The Plan Check List version the lead came from. */
   checklistVersion: number;
+  /** Configured All-No (Rule 02 Dyeing) Start & End days at save time. */
+  allNoDays?: number;
   /** Goes up by one on every save; a save must send the version it is based on. */
   version: number;
   updatedBy: string;
@@ -170,6 +172,7 @@ export function readPlanGuide(value: unknown): PlanGuide | null {
     })),
     tna,
     checklistVersion: count(value.checklistVersion),
+    allNoDays: typeof value.allNoDays === 'number' && Number.isFinite(value.allNoDays) ? value.allNoDays : undefined,
     version: value.version,
     updatedBy: text(value.updatedBy),
     updatedAt: typeof value.updatedAt === 'string' ? value.updatedAt : '',

@@ -118,6 +118,7 @@ function expressNotFoundPage(method: string, path: string): string {
 
 interface StoredList {
   value: Item[];
+  allNoDays: number;
   version: number;
   updatedBy: string;
   updatedAt: Date;
@@ -150,6 +151,7 @@ export class PlanCheckListServer {
     this.stored = options.stored
       ? {
           value: clone(options.stored.value),
+          allNoDays: options.stored.allNoDays ?? 7,
           version: options.stored.version ?? 1,
           updatedBy: options.stored.updatedBy ?? 'system',
           updatedAt: options.stored.updatedAt ?? new Date(this.clock),
@@ -169,16 +171,22 @@ export class PlanCheckListServer {
   }
 
   /** The stored list as the database holds it (null before the first read creates it). */
-  get list(): { value: Item[]; version: number; updatedBy: string; updatedAt: string } | null {
+  get list(): { value: Item[]; allNoDays: number; version: number; updatedBy: string; updatedAt: string } | null {
     return this.stored ? clone({ ...this.stored, updatedAt: this.stored.updatedAt.toISOString() }) : null;
   }
 
   /** Another user's save straight into the "database" (as if they saved from their own browser). */
-  saveDirectly(items: Item[], username: string): void {
+  saveDirectly(items: Item[], username: string, allNoDays?: number): void {
     this.ensure();
     const stored = this.stored as StoredList;
     this.clock += 60 * 1000;
-    this.stored = { value: clone(items), version: stored.version + 1, updatedBy: username, updatedAt: new Date(this.clock) };
+    this.stored = {
+      value: clone(items),
+      allNoDays: allNoDays ?? stored.allNoDays,
+      version: stored.version + 1,
+      updatedBy: username,
+      updatedAt: new Date(this.clock),
+    };
   }
 
   scriptNext(answer: ScriptedReply): void {
@@ -326,7 +334,7 @@ export class PlanCheckListServer {
   // PlanCheckListService.ensure(): the standard list, version 1, by 'system', on first use only.
   private ensure(): void {
     if (this.stored) return;
-    this.stored = { value: clone(STANDARD), version: 1, updatedBy: 'system', updatedAt: new Date(this.clock) };
+    this.stored = { value: clone(STANDARD), allNoDays: 7, version: 1, updatedBy: 'system', updatedAt: new Date(this.clock) };
   }
 
   private usage(items: Item[]): Record<string, number> {
@@ -343,6 +351,8 @@ export class PlanCheckListServer {
     const canEdit = this.canEdit(user);
     const view: Record<string, unknown> = {
       items: clone(stored.value),
+      allNoDays: stored.allNoDays,
+      defaultAllNoDays: 7,
       version: stored.version,
       updatedBy: stored.updatedBy,
       updatedAt: stored.updatedAt.toISOString(),
@@ -364,6 +374,13 @@ export class PlanCheckListServer {
     const stored = this.stored as StoredList;
     const knownIds = new Set([...stored.value.map((item) => item.id), ...STANDARD.map((item) => item.id)]);
     const value = this.validate(body.items, knownIds);
+    let nextAllNoDays = stored.allNoDays;
+    if (body.allNoDays !== undefined) {
+      if (!isDays(body.allNoDays)) {
+        throw invalid(`All Criteria No (Start & End days) must be a whole number from 0 to ${MAX_DAYS}.`);
+      }
+      nextAllNoDays = body.allNoDays + 0;
+    }
     if (stored.version !== body.version) {
       const who = stored.updatedBy || 'another user';
       const when = formatDhakaDateTime(stored.updatedAt);
@@ -374,7 +391,7 @@ export class PlanCheckListServer {
       );
     }
     this.clock += 60 * 1000;
-    this.stored = { value, version: stored.version + 1, updatedBy: user.username, updatedAt: new Date(this.clock) };
+    this.stored = { value, allNoDays: nextAllNoDays, version: stored.version + 1, updatedBy: user.username, updatedAt: new Date(this.clock) };
     return this.view(user);
   }
 

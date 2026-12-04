@@ -152,10 +152,13 @@ describe('load', () => {
     expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual([
       '#',
       'Criteria Name',
-      'Start (days)',
-      'End (days)',
+      'If Check Point any criteria is Yes',
+      'If Check Point all Criteria is No',
       'Active',
       'Actions',
+      'Start (days)',
+      'End (days)',
+      'Start & End (days)Rule 02',
     ]);
     expect(button('Reload').disabled).toBe(false);
     expect(button('Reset to Standard').disabled).toBe(false);
@@ -163,10 +166,13 @@ describe('load', () => {
     expect(button('Add Criteria').disabled).toBe(false);
     expect(button('Move Heatset up').disabled).toBe(true);
     expect(button('Move Semibleach down').disabled).toBe(true);
-    // every input has an aria-label (name, start, end and the Active toggle of each row)
+    // every input has an aria-label (name, start, end, Active toggle of each row + All Criteria No column)
     const inputs = Array.from(document.querySelectorAll('input'));
-    expect(inputs).toHaveLength(9 * 4);
-    for (const input of inputs) expect(input.getAttribute('aria-label')).toMatch(/^(Criteria name|Start days|End days|Active), row \d$/);
+    expect(inputs).toHaveLength(9 * 4 + 1);
+    expect(field('Start & End (All No) days').value).toBe('7');
+    for (const input of inputs) {
+      expect(input.getAttribute('aria-label')).toMatch(/^(Criteria name|Start days|End days|Active), row \d$|^Start & End \(All No\) days$/);
+    }
     expect(screen.queryByRole('alert')).toBeNull();
     expect(m.guard.getUnsavedLabels()).toEqual([]);
   });
@@ -182,8 +188,8 @@ describe('load', () => {
     expect(draft()).toEqual(asDraft(STANDARD));
     expect(field('Criteria name, row 1').disabled).toBe(false);
     const rows = screen.getAllByRole('row');
-    expect(within(rows[1]).getByText('Yes on 1 order')).toBeTruthy(); // Heatset
-    expect(within(rows[3]).getByText('Yes on 2 orders')).toBeTruthy(); // CPB
+    expect(within(rows[2]).getByText('Yes on 1 order')).toBeTruthy(); // Heatset
+    expect(within(rows[4]).getByText('Yes on 2 orders')).toBeTruthy(); // CPB
     expect(screen.getAllByText(/^Yes on /)).toHaveLength(2);
   });
 
@@ -199,7 +205,16 @@ describe('load', () => {
     expect(screen.queryByRole('button', { name: 'Save Changes' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Reset to Standard' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Add Criteria' })).toBeNull();
-    expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['#', 'Criteria Name', 'Start (days)', 'End (days)', 'Active']);
+    expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual([
+      '#',
+      'Criteria Name',
+      'If Check Point any criteria is Yes',
+      'If Check Point all Criteria is No',
+      'Active',
+      'Start (days)',
+      'End (days)',
+      'Start & End (days)Rule 02',
+    ]);
     expect(button('Reload').disabled).toBe(false);
   });
 
@@ -316,6 +331,7 @@ describe('editing and saving', () => {
           { id: 'semibleach', name: 'Semibleach', startDays: 6, endDays: 5, active: true },
           { name: '  Enzyme   wash ', startDays: 3, endDays: 2, active: true },
         ],
+        allNoDays: 7,
         version: 1,
       },
     });
@@ -361,7 +377,7 @@ describe('editing and saving', () => {
     await waitFor(() => expect(noticeText()).toBe('Row 3 (CPB): Start days must be a whole number from 0 to 365.'));
     expect(alertBox().className).toContain('alert-error');
     const rows = screen.getAllByRole('row');
-    expect(rows[3].className).toContain('bg-error/10');
+    expect(rows[4].className).toContain('bg-error/10');
     expect(rows.filter((row) => row.className.includes('bg-error/10'))).toHaveLength(1);
     expect(field('Start days, row 3').value).toBe('12.5');
     expect(status()).toContain('Unsaved changes');
@@ -370,13 +386,13 @@ describe('editing and saving', () => {
 
     // the marked row follows the row when it moves
     fireEvent.click(button('Move CPB up'));
-    expect(screen.getAllByRole('row')[2].className).toContain('bg-error/10');
+    expect(screen.getAllByRole('row')[3].className).toContain('bg-error/10');
     fireEvent.click(button('Move CPB down'));
 
     type('Criteria name, row 2', '   ');
     fireEvent.click(button('Save Changes'));
     await waitFor(() => expect(noticeText()).toBe('Row 2: Criteria name must be 1 to 60 characters.'));
-    expect(screen.getAllByRole('row')[2].className).toContain('bg-error/10');
+    expect(screen.getAllByRole('row')[3].className).toContain('bg-error/10');
 
     type('Criteria name, row 2', 'HEATSET');
     fireEvent.click(button('Save Changes'));
@@ -516,9 +532,34 @@ describe('Reset to Standard', () => {
 
     fireEvent.click(button('Save Changes'));
     await screen.findByText('Plan Check List saved.');
-    expect(server.requests('PUT')[0].body).toEqual({ items: STANDARD, version: 4 });
+    expect(server.requests('PUT')[0].body).toEqual({ items: STANDARD, allNoDays: 7, version: 4 });
     expect(server.list?.value).toEqual(STANDARD);
     expect(server.list?.version).toBe(5);
+  });
+
+  it('edits, validates, saves, and resets the If Check Point all Criteria is No (Start & End) column', async () => {
+    setUser(ADMIN);
+    const m = await freshModules();
+    await openPage(m);
+
+    type('Start & End (All No) days', '9.5');
+    expect(status()).toContain('Unsaved changes');
+    expect(button('Save Changes').disabled).toBe(false);
+    fireEvent.click(button('Save Changes'));
+    await waitFor(() =>
+      expect(noticeText()).toBe('All Criteria No (Start & End days) must be a whole number from 0 to 365.')
+    );
+
+    type('Start & End (All No) days', '10');
+    fireEvent.click(button('Save Changes'));
+    await screen.findByText('Plan Check List saved.');
+    expect(server.list?.allNoDays).toBe(10);
+    expect(m.data.getCachedPlanCheckList()?.allNoDays).toBe(10);
+
+    answers = [true];
+    fireEvent.click(button('Reset to Standard'));
+    expect(field('Start & End (All No) days').value).toBe('7');
+    expect(status()).toContain('Unsaved changes');
   });
 
   it('with nothing used outside the standard list the confirm is short', async () => {

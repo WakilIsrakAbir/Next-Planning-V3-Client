@@ -62,6 +62,8 @@ interface Notice {
   text: string;
   /** The row the server's message names ("Row 3 (CPB): ..."), highlighted while the message shows. */
   rowKey?: string;
+  /** True when the server's message is for the All Criteria No column. */
+  allNoError?: boolean;
 }
 
 function toRows(items: PlanCheckItem[]): DraftRow[] {
@@ -96,10 +98,11 @@ function toPayload(rows: DraftRow[]): PlanCheckSaveItem[] {
 }
 
 // What a save would store, names as the server stores them (trimmed, inner spaces collapsed).
-function comparable(items: PlanCheckSaveItem[]): string {
-  return JSON.stringify(
-    items.map((item) => [item.id ?? null, String(item.name).trim().replace(/\s+/g, ' '), item.startDays, item.endDays, item.active])
-  );
+function comparable(items: PlanCheckSaveItem[], allNoDays: number | string): string {
+  return JSON.stringify({
+    items: items.map((item) => [item.id ?? null, String(item.name).trim().replace(/\s+/g, ' '), item.startDays, item.endDays, item.active]),
+    allNoDays,
+  });
 }
 
 // "Row 3 (CPB): ..." -> the key of row 3 of the rows that were sent.
@@ -107,6 +110,8 @@ function namedRowKey(message: string, rows: DraftRow[]): string | undefined {
   const match = /^Row (\d+)\b/.exec(message);
   return match ? rows[Number(match[1]) - 1]?.key : undefined;
 }
+
+const isAllNoErrorMessage = (message: string): boolean => /^All Criteria No\b/.test(message);
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -136,6 +141,7 @@ export default function PlanCheckListScreen() {
   // The list as last loaded or saved (the draft's base). The shared copy shows at once; the latest is loaded on open.
   const [list, setList] = useState<PlanCheckList | null>(() => (allowed ? getCachedPlanCheckList() : null));
   const [rows, setRows] = useState<DraftRow[]>(() => (list ? toRows(list.items) : []));
+  const [allNoDays, setAllNoDays] = useState<string>(() => (list ? String(list.allNoDays) : '7'));
   const [loading, setLoading] = useState(allowed); // the first load starts at once
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -148,7 +154,10 @@ export default function PlanCheckListScreen() {
   const busy = loading || saving;
   // While a load or a save runs nothing can be changed, so its answer never meets a newer draft.
   const editable = canEdit && !busy;
-  const dirty = useMemo(() => list !== null && comparable(toPayload(rows)) !== comparable(list.items), [list, rows]);
+  const dirty = useMemo(
+    () => list !== null && comparable(toPayload(rows), daysValue(allNoDays)) !== comparable(list.items, list.allNoDays),
+    [list, rows, allNoDays]
+  );
   const usage = list?.usage;
 
   // Leaving with unsaved edits asks first (Sidebar links, Sign Out, closing or reloading the tab).
@@ -163,6 +172,7 @@ export default function PlanCheckListScreen() {
         if (!live) return;
         setList(latest);
         setRows(toRows(latest.items));
+        setAllNoDays(String(latest.allNoDays));
       })
       .catch((err: unknown) => {
         if (live) setNotice({ kind: 'error', text: planCheckListErrorText(err) });
@@ -234,6 +244,7 @@ export default function PlanCheckListScreen() {
     }
     if (!window.confirm(lines.join('\n'))) return;
     setRows(toRows(list.defaults));
+    setAllNoDays(String(list.defaultAllNoDays ?? 7));
     setNotice((prev) => (prev?.kind === 'error' ? null : prev));
   };
 
@@ -245,6 +256,7 @@ export default function PlanCheckListScreen() {
       .then((latest) => {
         setList(latest);
         setRows(toRows(latest.items));
+        setAllNoDays(String(latest.allNoDays));
       })
       .catch((err: unknown) => setNotice({ kind: 'error', text: planCheckListErrorText(err) }))
       .finally(() => setLoading(false));
@@ -257,10 +269,11 @@ export default function PlanCheckListScreen() {
     setNotice(null);
     // An earlier "saved" toast must not stand next to this save's outcome.
     showToast(null);
-    savePlanCheckList(toPayload(sent), list.version)
+    savePlanCheckList(toPayload(sent), list.version, daysValue(allNoDays))
       .then((saved) => {
         setList(saved);
         setRows(toRows(saved.items));
+        setAllNoDays(String(saved.allNoDays));
         showToast('Plan Check List saved.');
       })
       .catch((err: unknown) => {
@@ -270,7 +283,7 @@ export default function PlanCheckListScreen() {
         if (err instanceof PlanCheckListError && err.code === 'CONFLICT') {
           setNotice({ kind: 'conflict', text: text.replace('Reload the page to see the latest values.', 'Click Reload to see the latest values.') });
         }
-        else setNotice({ kind: 'error', text, rowKey: namedRowKey(text, sent) });
+        else setNotice({ kind: 'error', text, rowKey: namedRowKey(text, sent), allNoError: isAllNoErrorMessage(text) });
       })
       .finally(() => setSaving(false));
   };
@@ -288,7 +301,7 @@ export default function PlanCheckListScreen() {
   }
 
   const activeCount = rows.filter((row) => row.active).length;
-  const columns = canEdit ? 6 : 5;
+  const columns = canEdit ? 7 : 6;
 
   const switchTab = (next: 'checkList' | 'qtySetup') => {
     if (next === activeTab) return;
@@ -354,7 +367,8 @@ export default function PlanCheckListScreen() {
           </h2>
           <p className="text-xs text-base-content/60 mt-1 max-w-3xl">
             The criteria each order&apos;s Check Point asks about. When multiple criteria are Yes, Dyeing uses the largest
-            Start days and largest End days among them (Peach/Brush adds to Delivery Floor/Lock only).
+            Start days and largest End days among them; when all Dyeing criteria are No, Dyeing uses the All-No Start
+            &amp; End days under Rule 02 (Peach/Brush adds to Delivery Floor/Lock only).
           </p>
         </div>
 
@@ -451,12 +465,34 @@ export default function PlanCheckListScreen() {
           <table className="table table-sm w-full">
             <thead className="bg-base-200/60 text-xs">
               <tr>
-                <th className="w-10">#</th>
-                <th>Criteria Name</th>
-                <th>Start (days)</th>
+                <th rowSpan={2} className="w-10 align-bottom">
+                  #
+                </th>
+                <th rowSpan={2} className="align-bottom">
+                  Criteria Name
+                </th>
+                <th colSpan={2} className="text-center border-l border-base-300 text-[11px] font-bold">
+                  If Check Point any criteria is Yes
+                </th>
+                <th colSpan={1} className="text-center border-x border-base-300 bg-warning/15 text-[11px] font-bold">
+                  If Check Point all Criteria is No
+                </th>
+                <th rowSpan={2} className="align-bottom">
+                  Active
+                </th>
+                {canEdit && (
+                  <th rowSpan={2} className="text-right align-bottom">
+                    Actions
+                  </th>
+                )}
+              </tr>
+              <tr>
+                <th className="border-l border-base-300">Start (days)</th>
                 <th>End (days)</th>
-                <th>Active</th>
-                {canEdit && <th className="text-right">Actions</th>}
+                <th className="text-center border-x border-base-300 bg-warning/15">
+                  <div>Start &amp; End (days)</div>
+                  <div className="text-[10px] font-semibold text-warning-content/80 dark:text-warning">Rule 02</div>
+                </th>
               </tr>
             </thead>
             <tbody className="text-xs">
@@ -472,9 +508,28 @@ export default function PlanCheckListScreen() {
                 </tr>
               ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={columns} className="p-12 text-center text-base-content/60">
+                  <td colSpan={canEdit ? 4 : 4} className="p-8 text-center text-base-content/60">
                     No criteria.{canEdit ? ' Add one, or Reset to Standard.' : ''}
                   </td>
+                  <td className={cn('border-x border-base-300 bg-warning/10 align-middle text-center min-w-28', notice?.allNoError && 'bg-error/10')}>
+                    {canEdit ? (
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        max={365}
+                        step={1}
+                        value={allNoDays}
+                        onChange={(e) => setAllNoDays(e.target.value)}
+                        disabled={!editable}
+                        aria-label="Start & End (All No) days"
+                        className="input input-bordered input-sm w-20 text-xs text-center font-mono font-bold mx-auto"
+                      />
+                    ) : (
+                      <span className="font-mono font-bold">{allNoDays}</span>
+                    )}
+                  </td>
+                  <td colSpan={canEdit ? 2 : 1} />
                 </tr>
               ) : (
                 rows.map((row, index) => {
@@ -505,7 +560,7 @@ export default function PlanCheckListScreen() {
                           <span className="block text-[10px] text-base-content/50 mt-0.5">Yes on {plural(used, 'order', 'orders')}</span>
                         )}
                       </td>
-                      <td className={cn(dim)}>
+                      <td className={cn('border-l border-base-300', dim)}>
                         {canEdit ? (
                           <input
                             type="number"
@@ -541,6 +596,34 @@ export default function PlanCheckListScreen() {
                           row.endDays
                         )}
                       </td>
+                      {index === 0 && (
+                        <td
+                          key="all-no-days"
+                          rowSpan={rows.length}
+                          className={cn(
+                            'border-x border-base-300 bg-warning/10 align-middle text-center min-w-28',
+                            notice?.allNoError && 'bg-error/10'
+                          )}
+                        >
+                          {canEdit ? (
+                            <input
+                              type="number"
+                              inputMode="numeric"
+                              min={0}
+                              max={365}
+                              step={1}
+                              value={allNoDays}
+                              onChange={(e) => setAllNoDays(e.target.value)}
+                              disabled={!editable}
+                              aria-label="Start & End (All No) days"
+                              className="input input-bordered input-sm w-20 text-xs text-center font-mono font-bold mx-auto"
+                            />
+                          ) : (
+                            <span className="font-mono font-bold">{allNoDays}</span>
+                          )}
+                          <div className="text-[10px] text-base-content/60 mt-1 whitespace-nowrap">When all are No</div>
+                        </td>
+                      )}
                       <td>
                         {canEdit ? (
                           <label className="flex items-center gap-2 cursor-pointer">

@@ -55,7 +55,7 @@ describe('placement, strip and Hide/Unhide', () => {
       }
       expect(Boolean(guide.compareDocumentPosition(firstSection!) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
       expect(page.cardAutoIso('knitStart')).toBe('2026-10-05');
-      expect(page.cardAutoIso('dyeStart')).toBe('2026-10-05');
+      expect(page.cardAutoIso('dyeStart')).toBe('2026-10-12');
       page.close();
       page = null;
     }

@@ -56,6 +56,7 @@ export interface StoredGuide {
   checks: Item[];
   tna: Record<string, string>;
   checklistVersion: number;
+  allNoDays?: number;
   version: number;
   updatedBy: string;
   createdAt: string;
@@ -275,7 +276,7 @@ export class GuideServer {
     }
 
     const stored = this.guides.get(orderNo);
-    const list = this.lists.list as { value: Item[]; version: number };
+    const list = this.lists.list as { value: Item[]; allNoDays: number; version: number };
     if (stored && version !== stored.version) {
       const when = formatDhakaDateTime(new Date(stored.updatedAt));
       throw new HttpError(
@@ -321,7 +322,7 @@ export class GuideServer {
           throw invalid(`Color "${color}": Yarn Date must be empty or a date (YYYY-MM-DD).`);
         }
         const validYes = this.checkYesIdsList(raw.yesIds, list.value, storedByColor.get(colorKey) ?? legacyGlobalYes, `${color}: `);
-        const calc = computeColorAutoPlan({ yarnDate, yesIds: validYes, checks: list.value, tier });
+        const calc = computeColorAutoPlan({ yarnDate, yesIds: validYes, checks: list.value, tier, allNoDays: list.allNoDays });
         return {
           colorKey,
           color,
@@ -379,6 +380,7 @@ export class GuideServer {
       checks,
       tna,
       checklistVersion: list.version,
+      allNoDays: list.allNoDays,
       version: stored ? stored.version + 1 : 1,
       updatedBy: user.username,
       createdAt: stored ? stored.createdAt : now,

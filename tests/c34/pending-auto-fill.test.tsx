@@ -144,6 +144,20 @@ describe('Pending Booking Auto-Fill across YD, Knitting, Dyeing, Floor & Lock', 
     });
   });
 
+  it('auto-fills Pending Dyeing, Floor & Lock rows using Rule 02 All-No days (+7/+7) when all Check Points are No', async () => {
+    page = await openGuidePage({ fixture: makePendingMultiColorFixture(), dept: 'knitting' });
+    // Tier 5001-12000 (8000 kg): Knit +4/+11 -> Dec 02..Dec 13, Dye (All No Rule 02) +7/+7 -> Dec 09..Dec 20
+    expect(page.field('knitting', 0, 'startDate').value).toBe('2026-12-02');
+    expect(page.field('knitting', 0, 'endDate').value).toBe('2026-12-13');
+    expect(page.field('dyeing', 0, 'startDate').value).toBe('2026-12-09');
+    expect(page.field('dyeing', 0, 'endDate').value).toBe('2026-12-20');
+    expect(page.field('dyeing', 0, 'planType').value).toBe('');
+    expect(page.field('deliveryFloor', 0, 'floorStartDate').value).toBe('2026-12-16');
+    expect(page.field('deliveryFloor', 0, 'floorEndDate').value).toBe('2026-12-27');
+    expect(page.field('deliveryLock', 0, 'startDate').value).toBe('2026-12-21');
+    expect(page.field('deliveryLock', 0, 'endDate').value).toBe('2027-01-01');
+  });
+
   it('never overwrites already-saved plan dates even when Check Point Auto Plan has different dates', async () => {
     const f = makePendingMultiColorFixture();
     f.orderDates = [

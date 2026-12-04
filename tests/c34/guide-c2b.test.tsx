@@ -325,7 +325,7 @@ describe('the unsaved-work backup next to the card', () => {
     const offer = () => document.querySelector('[data-restore-offer]') as HTMLElement | null;
     expect(offer()?.textContent).toContain('Unsaved changes from your last visit were kept for: Dyeing Plan. Restore them?');
     expect(page.cardPills()).toEqual(['0 Yes']);
-    expect(shownGuide(page)).toEqual(['No', 'No', '2026-10-05']);
+    expect(shownGuide(page)).toEqual(['No', 'No', '2026-10-12']);
     expect(page.saveDataButton().disabled).toBe(true);
 
     await page.click(offer()!.querySelector('[data-action="restore-backup"]'));

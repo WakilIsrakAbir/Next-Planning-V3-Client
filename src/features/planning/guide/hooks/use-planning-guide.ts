@@ -2,6 +2,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { usePlanCheckList } from '@/features/management/plan-check-list/lib/plan-check-list';
 import { useQtySetup } from '@/features/management/plan-check-list/lib/qty-setup';
 import {
+  DEFAULT_ALL_NO_DAYS,
   DEFAULT_COLOR_KEY,
   TNA_KEYS,
   collectOrderColors,
@@ -143,6 +144,7 @@ export interface GuideAutoPlanState {
 export interface PlanningGuide {
   ready: boolean;
   configReady: boolean;
+  allNoDays: number;
   listError: string;
   qtyError: string;
   retryingConfig: boolean;
@@ -202,6 +204,7 @@ interface GuideInputs {
   order: GuideOrder | null;
   propGuide: PlanGuide | null;
   listItems: readonly PlanCheck[] | null;
+  listAllNoDays: number | null;
   qtyTiers: readonly QtySetupTier[] | null;
 }
 
@@ -373,6 +376,8 @@ function buildLeadTooltip(
   if (dyeChecks.length > 0 && (lead.startDays > 0 || lead.endDays > 0)) {
     const desc = dyeChecks.map((c) => `${c.name} +${Math.max(0, Math.trunc(c.startDays))}/+${Math.max(0, Math.trunc(c.endDays))}`).join(', ');
     parts.push(`Dyeing: ${desc} -> Start +${lead.startDays}d (${lead.startFrom.join(', ')}), End +${lead.endDays}d (${lead.endFrom.join(', ')})`);
+  } else if (dyeChecks.length === 0 && (lead.startDays > 0 || lead.endDays > 0)) {
+    parts.push(`Dyeing: All Check Points No (Rule 02) -> Start +${lead.startDays}d, End +${lead.endDays}d`);
   }
   if (peachBrushApplied) {
     const pb = checks.find((c) => c.active === true && yes.has(c.id) && isPeachBrushCheck(c));
@@ -435,6 +440,7 @@ export function usePlanningGuide({ orderNo, order, guide, onGuideChange }: UsePl
     order: effectiveOrder,
     propGuide,
     listItems: list ? list.items : null,
+    listAllNoDays: list ? list.allNoDays : null,
     qtyTiers: qtySetup ? qtySetup.items : null,
   };
 
@@ -555,6 +561,7 @@ export function usePlanningGuide({ orderNo, order, guide, onGuideChange }: UsePl
       const usedQty = resolveOrderBookingQtyKg(usedOrder);
       const usedTier = matchQtySetupTier(snap.inputs.qtyTiers, usedQty);
       const usedLeadChecks = d.leadChecks;
+      const usedAllNoDays = snap.inputs.listAllNoDays ?? d.base?.allNoDays ?? DEFAULT_ALL_NO_DAYS;
 
       update((s) => ({ ...s, saving: true, notice: null }));
 
@@ -576,12 +583,14 @@ export function usePlanningGuide({ orderNo, order, guide, onGuideChange }: UsePl
             yesIds: r.yesIds,
             checks: usedLeadChecks,
             tier: usedTier,
+            allNoDays: usedAllNoDays,
           });
           const newPlan = computeColorAutoPlan({
             yarnDate: r.yarnDate,
             yesIds: r.yesIds,
             checks: nowList.items,
             tier: freshTier,
+            allNoDays: nowList.allNoDays,
           });
           return datesDiffer(oldPlan.autoPlan, newPlan.autoPlan);
         });
@@ -770,6 +779,7 @@ export function usePlanningGuide({ orderNo, order, guide, onGuideChange }: UsePl
   );
 
   const rawYarn = rawYarnText(inputs.order);
+  const effectiveAllNoDays = inputs.listAllNoDays ?? base?.allNoDays ?? DEFAULT_ALL_NO_DAYS;
 
   const colorRows: GuideColorRowView[] = useMemo(() => {
     return shown.map((row) => {
@@ -778,6 +788,7 @@ export function usePlanningGuide({ orderNo, order, guide, onGuideChange }: UsePl
         yesIds: row.yesIds,
         checks: leadChecks,
         tier: matchedTier,
+        allNoDays: effectiveAllNoDays,
       });
       const yesSet = new Set(row.yesIds);
       const savedEntry = savedColorMap.get(row.colorKey);
@@ -810,7 +821,7 @@ export function usePlanningGuide({ orderNo, order, guide, onGuideChange }: UsePl
         cells,
       };
     });
-  }, [shown, leadChecks, matchedTier, savedColorMap, legacyBaseYes, columns, rawYarn]);
+  }, [shown, leadChecks, matchedTier, effectiveAllNoDays, savedColorMap, legacyBaseYes, columns, rawYarn]);
 
   // Serialize Auto Plan entries to keep autoPlanState referentially stable when dates don't change.
   const autoPlanSignature = useMemo(
@@ -820,9 +831,10 @@ export function usePlanningGuide({ orderNo, order, guide, onGuideChange }: UsePl
         ready: !!inputs.order && !!list && !!qtySetup,
         bookingQtyKg,
         tierId: matchedTier?.id || '',
+        allNoDays: effectiveAllNoDays,
         rows: colorRows.map((r) => [r.colorKey, r.yarnDate, r.autoPlan, r.knitRule, r.ydRule, r.peachBrushApplied]),
       }),
-    [orderNo, inputs.order, list, qtySetup, bookingQtyKg, matchedTier?.id, colorRows]
+    [orderNo, inputs.order, list, qtySetup, bookingQtyKg, matchedTier?.id, effectiveAllNoDays, colorRows]
   );
 
   const autoPlanState: GuideAutoPlanState = useMemo(() => {
@@ -864,6 +876,7 @@ export function usePlanningGuide({ orderNo, order, guide, onGuideChange }: UsePl
   return {
     ready: !!inputs.order,
     configReady: !!list && !!qtySetup,
+    allNoDays: effectiveAllNoDays,
     listError: list ? '' : retryListError || loadListError,
     qtyError: qtySetup ? '' : retryQtyError || loadQtyError,
     retryingConfig,

@@ -225,7 +225,7 @@ describe('Color Auto Plan & Qty Setup matching', () => {
     expect(plan.ydRule).toBe('yd_post');
     expect(plan.knitRule).toBe('rule01_2_post');
     expect(plan.peachBrushApplied).toBe(true);
-    expect(computeDyeingLead(D9, ['peach_brush']).startDays).toBe(0);
+    expect(computeDyeingLead(D9, ['peach_brush']).startDays).toBe(7);
     expect(plan.autoPlan).toEqual({
       ydStart: '2026-12-06',
       ydEnd: '2026-12-26',
@@ -238,5 +238,17 @@ describe('Color Auto Plan & Qty Setup matching', () => {
       lockStart: '2026-12-18',
       lockEnd: '2027-01-04',
     });
+
+    const allNo = computeColorAutoPlan({
+      yarnDate: '2026-11-28',
+      yesIds: [],
+      checks: D9,
+      tier,
+      allNoDays: 9,
+    });
+    expect(allNo.autoPlan.knitStart).toBe('2026-12-02');
+    expect(allNo.autoPlan.knitEnd).toBe('2026-12-13');
+    expect(allNo.autoPlan.dyeStart).toBe('2026-12-11'); // Dec 02 + 9
+    expect(allNo.autoPlan.dyeEnd).toBe('2026-12-22'); // Dec 13 + 9
   });
 });

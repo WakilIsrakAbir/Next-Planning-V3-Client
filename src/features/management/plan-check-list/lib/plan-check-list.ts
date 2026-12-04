@@ -37,6 +37,10 @@ export interface PlanCheckItem {
 export interface PlanCheckList {
   /** The criteria in display order. */
   items: PlanCheckItem[];
+  /** Start & End days added to Dyeing (Rule 02) when all Dyeing Check Points are No. */
+  allNoDays: number;
+  /** Standard All-No Start & End days, for "Reset to Standard". */
+  defaultAllNoDays: number;
   /** Goes up by one on every save; a save must send the version it was based on. */
   version: number;
   /** Who saved last ('system' when the standard list was created on first use). */
@@ -119,6 +123,8 @@ function readList(data: Record<string, unknown> | null): PlanCheckList {
   }
   const list: PlanCheckList = {
     items: itemList(data.items),
+    allNoDays: typeof data.allNoDays === 'number' && Number.isInteger(data.allNoDays) ? data.allNoDays : 7,
+    defaultAllNoDays: typeof data.defaultAllNoDays === 'number' && Number.isInteger(data.defaultAllNoDays) ? data.defaultAllNoDays : 7,
     version: data.version,
     updatedBy: typeof data.updatedBy === 'string' ? data.updatedBy : '',
     updatedAt: typeof data.updatedAt === 'string' ? data.updatedAt : null,
@@ -129,7 +135,10 @@ function readList(data: Record<string, unknown> | null): PlanCheckList {
   return list;
 }
 
-async function request(method: 'GET' | 'PUT', body?: { items: PlanCheckSaveItem[]; version: number }): Promise<PlanCheckList> {
+async function request(
+  method: 'GET' | 'PUT',
+  body?: { items: PlanCheckSaveItem[]; version: number; allNoDays?: number | string }
+): Promise<PlanCheckList> {
   const headers: Record<string, string> = { Authorization: `Bearer ${storedToken()}` };
   if (body) headers['Content-Type'] = 'application/json';
   let response: Response;
@@ -228,8 +237,13 @@ export function loadPlanCheckList(options: { fresh?: boolean } = {}): Promise<Pl
  * server answers 409 and nothing is written. The saved list (as the server stores it) replaces the shared copy.
  * Throws PlanCheckListError.
  */
-export async function savePlanCheckList(items: PlanCheckSaveItem[], version: number): Promise<PlanCheckList> {
-  const saved = await request('PUT', { items, version });
+export async function savePlanCheckList(
+  items: PlanCheckSaveItem[],
+  version: number,
+  allNoDays?: number | string
+): Promise<PlanCheckList> {
+  const payload = allNoDays !== undefined ? { items, allNoDays, version } : { items, version };
+  const saved = await request('PUT', payload);
   store(saved);
   return saved;
 }

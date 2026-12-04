@@ -54,6 +54,8 @@ describe('loadPlanCheckList and the shared copy', () => {
     ]);
     expect(list).toEqual({
       items: STANDARD,
+      allNoDays: 7,
+      defaultAllNoDays: 7,
       version: 1,
       updatedBy: 'system',
       updatedAt: '2026-11-21T00:00:00.000Z',
